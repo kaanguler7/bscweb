@@ -6,7 +6,7 @@
          <!-- Firma Bilgileri -->
          <div class="col-lg-5">
             <div class="contact-card">
-               <h3><i class="fal fa-address-card"></i> Firma Bilgileri</h3>
+               <h2><i class="fal fa-address-card"></i> Firma Bilgileri</h2>
 
                <div class="contact-info-grid">
                   <div class="contact-info-row full-width">

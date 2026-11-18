@@ -45,7 +45,7 @@
          <!-- Kategoriler Sidebar -->
          <div class="col-xl-3 col-lg-4">
             <div class="home-category-box">
-               <h4>Kategoriler</h4>
+               <h2>Kategoriler</h2>
                <ul class="home-category-list">
                   <?php foreach ($categories as $category): ?>
                      <li class="home-category-item">

@@ -95,7 +95,7 @@ $technicalRows = array_values(array_filter(
                   <div id="guest-cart-choice-modal" class="guest-cart-choice-modal" hidden>
                      <div class="guest-cart-choice-card" role="dialog" aria-modal="true" aria-labelledby="guest-cart-choice-title">
                         <button type="button" class="guest-cart-choice-close" data-guest-action="close" aria-label="Kapat">×</button>
-                        <h5 id="guest-cart-choice-title" class="guest-cart-choice-title">Nasıl devam etmek istersiniz?</h5>
+                        <h2 id="guest-cart-choice-title" class="guest-cart-choice-title">Nasıl devam etmek istersiniz?</h2>
                         <p class="guest-cart-choice-text">Bu ürünü almak için üye girişi yapabilir veya WhatsApp üzerinden ürün bilgisiyle talep gönderebilirsiniz.</p>
                         <div class="guest-cart-choice-actions">
                            <a href="index.php?route=auth/login&next=cart&add_product=<?= (int) $product['id'] ?>&quantity=1" class="btn btn-dark" data-guest-action="login">Üye Girişi Yap ve Satın Al</a>
@@ -161,7 +161,7 @@ $technicalRows = array_values(array_filter(
             <?php if (trim((string) ($product['technical']['supplier_code'] ?? '')) !== ''): ?>
             <div class="col-lg-4">
                <div class="spec-side">
-                  <h5 class="mb-3">Ürün Filtreleri</h5>
+                  <h2 class="mb-3">Ürün Filtreleri</h2>
                   <p style="font-size:14px;"><strong>Tedarikçi Ürün Kodu:</strong><br>
                      <?= htmlspecialchars((string) ($product['technical']['supplier_code'] ?? '-'), ENT_QUOTES, 'UTF-8') ?>
                   </p>

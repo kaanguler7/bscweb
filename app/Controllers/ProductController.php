@@ -47,6 +47,11 @@ final class ProductController extends Controller
             $listingHeading = 'Arama sonuçları: ' . $qTrimmed;
         }
 
+        if ($page > 1) {
+            $pageTitle = str_replace(' | BSC Elektronik', ' - Sayfa ' . $page . ' | BSC Elektronik', $pageTitle);
+            $metaDescription .= ' Sayfa ' . $page . '.';
+        }
+
         $canonicalParams = [];
         if ($category !== null) {
             $canonicalParams['category'] = $category;
