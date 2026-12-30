@@ -64,6 +64,14 @@ $oldListing = [
 ];
 $newDescription = ProductSeo::productDescription($oldListing);
 seoAssertTrue(str_contains($newDescription, '23321119'), 'Retain secondary reference');
+seoAssertTrue(str_contains(ProductSeo::metaDescription($oldListing), '23321119'), 'Keep the reference in the summary');
+$photo = $product;
+$lead = '17PW26-4 Vestel 42PF7014 besleme kartının etiketinde 20453122 yazıyor.';
+$photo['description'] = $lead . "\n" . trim(str_repeat('Uzun ürün açıklaması. ', 12));
+seoAssertSame($lead, ProductSeo::metaDescription($photo), 'Use the complete identifying paragraph');
+seoAssertSame($photo['description'], ProductSeo::productDescription($photo), 'Keep all visible details');
+$photo['description'] = str_repeat('Uzun tek paragraf. ', 15);
+seoAssertTrue(str_contains(ProductSeo::metaDescription($photo), '20453122'), 'Keep secondary code for long text');
 seoAssertSame(1, substr_count($newDescription, '17IPS12'), 'Avoid duplicate primary reference');
 seoAssertSame($describedProduct['description'], ProductSeo::productDescription($describedProduct), 'Preserve custom text');
 

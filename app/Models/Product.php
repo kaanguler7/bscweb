@@ -46,14 +46,17 @@ final class Product
     public static function sitemapEntries(int $limit = 50000): array
     {
         $limit = max(1, min(50000, $limit));
-
-        if (self::isSqlSrv()) {
-            $sql = 'SELECT TOP(:limit) id, category_id, created_at, updated_at FROM products ORDER BY id DESC';
-        } else {
-            $sql = 'SELECT id, category_id, created_at, updated_at FROM products ORDER BY id DESC LIMIT :limit';
-        }
-
-        $stmt = self::pdo()->prepare($sql);
+        $pdo = self::pdo();
+        // Convert MySQL DATETIME in the same session time zone that writes CURRENT_TIMESTAMP.
+        // SQLite CURRENT_TIMESTAMP already uses UTC, and SQLite has no UNIX_TIMESTAMP function.
+        $dates = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql'
+            ? 'UNIX_TIMESTAMP(created_at) AS created_epoch, UNIX_TIMESTAMP(updated_at) AS updated_epoch'
+            : 'created_at, updated_at';
+        $columns = 'id, category_id, image_path, ' . $dates;
+        $sql = self::isSqlSrv()
+            ? "SELECT TOP(:limit) $columns FROM products ORDER BY id DESC"
+            : "SELECT $columns FROM products ORDER BY id DESC LIMIT :limit";
+        $stmt = $pdo->prepare($sql);
         $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
         $stmt->execute();
 

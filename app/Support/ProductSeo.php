@@ -160,23 +160,40 @@ final class ProductSeo
             }
         }
 
-        $text = $name . '. ' . self::comparisonTip($product);
+        $lead = $name . '.';
         if ($references) {
-            $subject = count($references) === 1 ? 'bilgisi' : 'bilgileri';
-            $text .= "\nİlanda “" . implode('”, “', $references) . '” ' . $subject . ' de yer alıyor.';
+            $lead .= ' Ürün kaydında ' . implode(', ', $references) . (count($references) === 1
+                ? ' bilgisi de yer alıyor.' : ' bilgileri de yer alıyor.');
         }
 
-        return $text;
+        return $lead . "\n" . self::comparisonTip($product);
     }
 
     public static function metaDescription(array $product): string
     {
-        $text = self::clean(self::productDescription($product));
+        $description = self::productDescription($product);
+        $text = self::clean($description);
         if ($text !== '' && mb_strlen($text, 'UTF-8') <= 160) {
             return $text;
         }
 
+        // Keep the complete identifying paragraph. Punctuation often belongs to a part number.
+        $lead = self::clean(explode("\n", $description, 2)[0]);
+        if (mb_strlen($lead, 'UTF-8') >= 45 && mb_strlen($lead, 'UTF-8') <= 160) {
+            return $lead;
+        }
+
         $title = self::displayName($product);
+        foreach (['alternate_code', 'supplier_code', 'part_number', 'tv_panel_model'] as $field) {
+            $code = self::clean($product['technical'][$field] ?? '');
+            if ($code === '' || $code === '-' || mb_stripos($title, $code, 0, 'UTF-8') !== false) {
+                continue;
+            }
+            $candidate = $title . '. ' . $code . ' kodunu ve bağlantıları ürün fotoğrafıyla karşılaştırın.';
+            if (mb_strlen($candidate, 'UTF-8') <= 160) {
+                return $candidate;
+            }
+        }
         $tip = self::comparisonTip($product);
         if (mb_strlen($title . '. ' . $tip, 'UTF-8') <= 160) {
             return $title . '. ' . $tip;

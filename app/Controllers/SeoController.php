@@ -2,45 +2,63 @@
 
 namespace App\Controllers;
 
+use App\Core\App;
 use App\Core\Controller;
 use App\Models\Category;
 use App\Models\Product;
+use DateTimeImmutable;
+use DateTimeZone;
 
 final class SeoController extends Controller
 {
+    // The storefront, product information, links and structured data changed on this release.
+    // Do not advance this date for rebuilds or unrelated deployments.
+    private const CATALOG_RELEASE_DATE = '2026-12-30';
+
     public function sitemap(): void
     {
-        $baseUrl = $this->applicationBaseUrl();
-        $productEntries = Product::sitemapEntries();
-        $urls = $this->sitemapUrls($baseUrl, $productEntries, Category::all());
-
         header('Content-Type: application/xml; charset=utf-8');
+        $this->writeSitemap();
+        exit;
+    }
+
+    private function writeSitemap(): void
+    {
+        $baseUrl = $this->applicationBaseUrl();
+        $release = self::CATALOG_RELEASE_DATE <= gmdate('Y-m-d') ? self::CATALOG_RELEASE_DATE : null;
+        $urls = $this->sitemapUrls($baseUrl, Product::sitemapEntries(), Category::all(), $release);
+
         echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
-        echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+        echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
+            . ' xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">' . "\n";
         foreach ($urls as $url) {
             echo '  <url>' . "\n";
             echo '    <loc>' . htmlspecialchars($url['loc'], ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</loc>' . "\n";
             if ($url['lastmod'] !== null) {
                 echo '    <lastmod>' . htmlspecialchars($url['lastmod'], ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</lastmod>' . "\n";
             }
+            if (isset($url['image'])) {
+                echo '    <image:image><image:loc>' . htmlspecialchars($url['image'], ENT_XML1 | ENT_QUOTES, 'UTF-8')
+                    . '</image:loc></image:image>' . "\n";
+            }
             echo '  </url>' . "\n";
         }
         echo '</urlset>';
-        exit;
     }
 
-    /** @return list<array{loc:string,lastmod:?string}> */
-    private function sitemapUrls(string $baseUrl, array $productEntries, array $categories): array
+    /** @return list<array{loc:string,lastmod:?string,image?:?string}> */
+    private function sitemapUrls(string $baseUrl, array $productEntries, array $categories, ?string $catalogRelease = null): array
     {
         $parents = array_column($categories, 'parent_id', 'id');
         $lastByCategory = [];
-        $latestProductModification = null;
+        $latestProductModification = $catalogRelease;
         $productUrls = [];
         foreach ($productEntries as $entry) {
-            $modified = $this->entryModification($entry);
+            $modified = max($catalogRelease, $this->entryModification($entry));
             $productUrls[] = [
                 'loc' => $baseUrl . '/index.php?route=product&id=' . (int) $entry['id'],
                 'lastmod' => $modified,
+                'image' => $this->productImage($baseUrl, (string) ($entry['image_path'] ?? '')),
             ];
             $latestProductModification = max($latestProductModification, $modified);
             // A parent listing includes products from its subcategories.
@@ -86,6 +104,16 @@ final class SeoController extends Controller
         return array_merge($urls, $productUrls);
     }
 
+    private function productImage(string $baseUrl, string $path): ?string
+    {
+        // Only advertise original files created by ProductImageService, never thumbnails or placeholders.
+        if (!preg_match('~^storage/uploads/products/[a-f0-9]{24,32}\.webp$~iD', $path)) {
+            return null;
+        }
+        $file = App::basePath($path);
+        return is_file($file) && !is_link($file) ? $baseUrl . '/' . $path : null;
+    }
+
     public function robots(): void
     {
         $baseUrl = $this->applicationBaseUrl();
@@ -104,14 +132,21 @@ final class SeoController extends Controller
      */
     private function entryModification(array $entry): ?string
     {
-        $updatedAt = trim((string) ($entry['updated_at'] ?? ''));
-        $createdAt = trim((string) ($entry['created_at'] ?? ''));
-        foreach ([$updatedAt, $createdAt] as $value) {
-            if ($value === '' || str_starts_with($value, '0000-00-00')) {
-                continue;
+        foreach (['updated', 'created'] as $field) {
+            if (array_key_exists($field . '_epoch', $entry)) {
+                $timestamp = filter_var($entry[$field . '_epoch'], FILTER_VALIDATE_INT);
+            } else {
+                $value = trim((string) ($entry[$field . '_at'] ?? ''));
+                if (!preg_match('/^[1-9]\d{3}-\d\d-\d\d(?:[T ]\d\d:\d\d:\d\d(?:Z|[+-]\d\d:\d\d)?)?$/D', $value)) {
+                    continue;
+                }
+                $parsed = date_parse($value);
+                if ($parsed['warning_count'] || $parsed['error_count']) {
+                    continue;
+                }
+                $timestamp = (new DateTimeImmutable($value, new DateTimeZone('UTC')))->getTimestamp();
             }
-            $timestamp = strtotime($value);
-            if ($timestamp !== false && $timestamp <= time()) {
+            if ($timestamp > 0 && $timestamp <= time()) {
                 return gmdate('c', $timestamp);
             }
         }
