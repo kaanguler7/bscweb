@@ -35,4 +35,25 @@
 
    priceInput.addEventListener('input', updateKdv);
    updateKdv();
+
+   var preview = document.getElementById('listing-preview');
+   if (!preview || !priceInput.form) return;
+   var form = priceInput.form;
+   var fields = form.elements;
+   function updatePreview() {
+      var codes = fields.part_code.value.split(/[,;|]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+      var primary = codes.shift() || '';
+      var category = fields.category_id.selectedOptions[0];
+      var title = [primary, fields.brand.value, fields.model.value.trim(), category && category.dataset.label].filter(Boolean);
+      var parts = [];
+      if (title.length) parts.push(title.join(' '));
+      if (codes.length) parts.push('Ek kodlar · ' + codes.join(', '));
+      var text = fields.description.value.trim();
+      if (!text) parts.push('Açıklama boş. Kayıtlı bilgilerden kısa bir metin hazırlanacak.');
+      else if (text === fields.namedItem('name').value.trim()) parts.push('Açıklama ürün adıyla aynı. Bir etiket veya soket ayrıntısı ekleyin.');
+      if (!fields.image.value && fields.image.required) parts.push('Fotoğraf seçilmedi.');
+      preview.textContent = parts.join(' · ');
+   }
+   form.addEventListener('input', updatePreview);
+   updatePreview();
 })();

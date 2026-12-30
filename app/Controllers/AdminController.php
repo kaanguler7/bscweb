@@ -68,24 +68,25 @@ final class AdminController extends Controller
     {
         $this->requireAdmin();
 
+        $uploaded = null;
         try {
             $data = $this->validatedPayload();
-
-            if (Product::partCodeExists($data['part_code'])) {
-                throw new RuntimeException('Bu parça kodu zaten kayıtlı.');
-            }
+            $notes = Product::checkListing($data);
 
             if (!isset($_FILES['image']) || (int) ($_FILES['image']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
                 throw new RuntimeException('Yeni ürün için ürün fotoğrafı zorunludur.');
             }
-            $data['image_path'] = $this->imageService->storeUploadedImage($_FILES['image']);
-            Product::create($data);
-
-            $this->flash('success', 'Ürün başarıyla eklendi.');
+            $uploaded = $this->imageService->storeUploadedImage($_FILES['image']);
+            $data['image_path'] = $uploaded;
+            $id = Product::create($data);
         } catch (Throwable $exception) {
+            $this->imageService->deleteImage($uploaded);
             $this->flash('danger', $exception->getMessage());
+            $this->redirect('admin/products');
         }
 
+        $this->flash('success', 'Ürün kaydedildi. Ürün adresi site haritasına otomatik eklenir.');
+        $_SESSION['flash']['listing'] = ['id' => $id, 'notes' => $notes];
         $this->redirect('admin/products');
     }
 
@@ -101,27 +102,30 @@ final class AdminController extends Controller
             $this->redirect('admin/products');
         }
 
+        $uploaded = null;
         try {
             $data = $this->validatedPayload();
-
-            // Existing listings can legitimately share a code across TV models.
-            $codeChanged = strcasecmp(ProductCode::normalize($product['part_code']), $data['part_code']) !== 0;
-            if ($codeChanged && Product::partCodeExists($data['part_code'], $id)) {
-                throw new RuntimeException('Bu parça kodu başka bir ürüne ait.');
-            }
+            $notes = Product::checkListing($data, $product);
 
             $data['image_path'] = $product['image_path'];
             if (isset($_FILES['image']) && (int) ($_FILES['image']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
-                $data['image_path'] = $this->imageService->storeUploadedImage($_FILES['image'], $product['image_path']);
+                $uploaded = $this->imageService->storeUploadedImage($_FILES['image']);
+                $data['image_path'] = $uploaded;
             }
 
             Product::update($id, $data);
-            $this->flash('success', 'Ürün başarıyla güncellendi.');
         } catch (Throwable $exception) {
+            $this->imageService->deleteImage($uploaded);
             $this->flash('danger', $exception->getMessage());
             $this->redirect('admin/products&edit=' . $id);
         }
 
+        // Do not leave a broken image on the live page if the database rolls back.
+        if ($uploaded !== null) {
+            $this->imageService->deleteImage($product['image_path']);
+        }
+        $this->flash('success', 'Ürün başarıyla güncellendi.');
+        $_SESSION['flash']['listing'] = ['id' => $id, 'notes' => $notes];
         $this->redirect('admin/products');
     }
 
@@ -567,7 +571,6 @@ final class AdminController extends Controller
     {
         $name = trim((string) ($_POST['name'] ?? ''));
         $description = trim((string) ($_POST['description'] ?? ''));
-        $partCode = ProductCode::requireValid($_POST['part_code'] ?? '');
         $brand = trim((string) ($_POST['brand'] ?? ''));
         $model = trim((string) ($_POST['model'] ?? ''));
         $categoryIdRaw = trim((string) ($_POST['category_id'] ?? ''));
@@ -577,6 +580,7 @@ final class AdminController extends Controller
         if (!is_array($technical)) {
             $technical = [];
         }
+        $partCode = ProductCode::fromEntry((string) ($_POST['part_code'] ?? ''), $technical);
 
         if ($name === '') {
             throw new RuntimeException('Ürün adı zorunludur.');

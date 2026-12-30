@@ -129,4 +129,64 @@ $home = html_entity_decode((string) ob_get_clean(), ENT_QUOTES, 'UTF-8');
 checkSeoRoute(productLinkCount($home) === 25, 'Home directory links to every fixture');
 checkSeoRoute(!str_contains($home, 'category=4') && str_contains($home, 'category=1'), 'Only populated branches');
 checkSeoRoute(str_contains($home, '14 gündür') && str_contains($home, '17.00'), 'Shipping terms');
+
+// Publish a new model sharing a printed part code in the isolated catalogue.
+$pdo->exec("INSERT INTO technical_spec_definitions VALUES (1,'alternate_code','Diğer Kart Kodu')");
+$admin = (new ReflectionClass(\App\Controllers\AdminController::class))->newInstanceWithoutConstructor();
+$payload = new ReflectionMethod($admin, 'validatedPayload');
+$_POST = [
+    'name' => 'Örnek güç kartı', 'brand' => 'Vestel', 'model' => '40TEST101',
+    'part_code' => '17IPS12, 77AB–1234, 17ips12', 'technical' => ['alternate_code' => 'A1-TEST'],
+    'category_id' => 2, 'price' => '105,50', 'stock' => 1,
+];
+$entry = $payload->invoke($admin);
+checkSeoRoute($entry['part_code'] === '17IPS12' && $entry['technical']['alternate_code'] === 'A1-TEST, 77AB-1234', 'Preserve aliases and revisions');
+checkSeoRoute(count(Product::checkListing($entry)) === 2, 'Missing description and shared code are advisory');
+$photo = glob(__DIR__ . '/../storage/uploads/products/*.webp')[0];
+$entry['image_path'] = 'storage/uploads/products/' . basename($photo);
+$newId = Product::create($entry);
+$record = Product::find($newId);
+checkSeoRoute(count(Product::checkListing($entry, $record)) === 1, 'Can edit an existing shared code');
+$duplicate = array_replace($entry, ['part_code' => '17-ips12', 'model' => '40test101']);
+try {
+    Product::checkListing($duplicate);
+    throw new LogicException('Should reject duplicate listing');
+} catch (RuntimeException $e) {
+    checkSeoRoute(str_contains($e->getMessage(), (string) $newId), 'Identify duplicate record');
+}
+$destination = $base . 'product&id=' . $newId;
+$page = renderCatalog(['route' => 'product', 'id' => $newId]);
+foreach (['17IPS12 Vestel 40TEST101 Besleme Kartı', '77AB-1234', 'A1-TEST', '"sku":"BSC-' . $newId . '"',
+    '"mpn":"17IPS12"', '"price":"126.60"', 'rel="canonical" href="' . $destination . '"', 'content="index,follow"'] as $expected) {
+    checkSeoRoute(str_contains($page, $expected), 'New product missing ' . $expected);
+}
+foreach ([[], ['category' => '2'], ['q' => '77ab1234']] as $query) {
+    checkSeoRoute(str_contains(renderCatalog($query), 'href="index.php?route=product&id=' . $newId . '"'), 'New product link');
+}
+checkSeoRoute(in_array('index.php?route=product&id=' . $newId, array_column(Product::suggestions('77AB1234'), 'url'), true), 'Alias suggestion');
+$_GET = ['route' => 'home'];
+ob_start();
+(new \App\Controllers\HomeController(['app_url' => 'https://www.bscelektronik.com']))->index();
+$newHome = html_entity_decode((string) ob_get_clean(), ENT_QUOTES, 'UTF-8');
+checkSeoRoute(str_contains($newHome, 'href="index.php?route=product&id=' . $newId . '"'), 'New homepage link');
+$sitemap = new \App\Controllers\SeoController(['app_url' => 'https://www.bscelektronik.com']);
+ob_start();
+(new ReflectionMethod($sitemap, 'writeSitemap'))->invoke($sitemap);
+$xml = (string) ob_get_clean();
+checkSeoRoute(str_contains($xml, '<loc>' . htmlspecialchars($destination, ENT_XML1) . '</loc>'), 'New URL in sitemap');
+checkSeoRoute(str_contains($xml, '<image:loc>https://www.bscelektronik.com/' . $entry['image_path'] . '</image:loc>'), 'New original photo in sitemap');
+$entry['description'] = 'Ayırt edici açıklama.';
+Product::update($newId, $entry);
+$other = array_replace($entry, ['part_code' => 'TEST-CODE']);
+checkSeoRoute(str_contains(implode(' ', Product::checkListing($other)), (string) $newId), 'Identify repeated listing copy');
+$_POST['part_code'] = 'BN41-01751A,';
+checkSeoRoute($payload->invoke($admin)['part_code'] === 'BN41-01751A', 'Allow old trailing separator');
+$_POST['part_code'] = 'CODE-1, CODE-2';
+$_POST['technical'] = ['alternate_code' => str_repeat('X', 255)];
+try {
+    $payload->invoke($admin);
+    throw new LogicException('Should reject loss of alternate codes');
+} catch (RuntimeException $e) {
+    checkSeoRoute(str_contains($e->getMessage(), '255'), 'Explain alias overflow');
+}
 echo "PRODUCT_SEO_ROUTES_TEST_OK\n";

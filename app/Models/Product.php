@@ -325,28 +325,46 @@ final class Product
         $stmt->execute(['id' => $id]);
     }
 
-    public static function partCodeExists(?string $partCode, ?int $ignoreId = null): bool
+    /** Check only on admin writes. Different models can legitimately share a printed board code. */
+    public static function checkListing(array $data, ?array $current = null): array
     {
-        $partCode = ProductCode::normalize($partCode);
-        if ($partCode === '') {
-            return false;
+        $code = ProductSearch::compact($data['part_code']);
+        $model = ProductSearch::compact((string) $data['model']);
+        $brand = ProductSearch::compact($data['brand']);
+        $sameListing = $current !== null
+            && $code === ProductSearch::compact(ProductSeo::primaryCode($current))
+            && $model === ProductSearch::compact((string) $current['model'])
+            && $brand === ProductSearch::compact((string) $current['brand']);
+        $description = trim((string) $data['description']);
+        $notes = [];
+        if ($model === '') {
+            $notes[] = 'TV modeli biliniyorsa ürün bilgilerine ekleyin.';
         }
-
-        $sql = 'SELECT p.id
-                FROM products p
-                JOIN part_codes pc ON pc.id = p.part_code_id
-                WHERE LOWER(pc.code) = LOWER(:part_code)';
-        $params = ['part_code' => $partCode];
-
-        if ($ignoreId !== null) {
-            $sql .= ' AND p.id != :id';
-            $params['id'] = $ignoreId;
+        if ($description === '' || strcasecmp($description, $data['name']) === 0) {
+            $notes[] = 'Açıklamaya etiketteki ek kodu veya bu parçayı ayırt eden bir ayrıntıyı yazın.';
         }
-
-        $stmt = self::pdo()->prepare($sql);
-        $stmt->execute($params);
-
-        return (bool) $stmt->fetchColumn();
+        // Compare primary codes in PHP so legacy comma-separated values use the storefront rules.
+        $stmt = self::pdo()->prepare(
+            'SELECT p.id, pc.code AS part_code, m.name AS model, b.name AS brand,
+                CASE WHEN LOWER(TRIM(p.description)) = LOWER(:description) THEN 1 ELSE 0 END AS repeated'
+            . self::CATALOG_FROM . ' WHERE p.id <> :id'
+        );
+        $stmt->execute(['description' => $description, 'id' => (int) ($current['id'] ?? 0)]);
+        while ($row = $stmt->fetch()) {
+            $id = (int) $row['id'];
+            if ($description !== '' && (int) $row['repeated'] === 1) {
+                $notes['copy'] ??= "Açıklama $id numaralı ilanla aynı. Bu ürüne özgü ayrıntıları ekleyin.";
+            }
+            if ($sameListing || $code !== ProductSearch::compact(ProductSeo::primaryCode($row))) {
+                continue;
+            }
+            $otherModel = ProductSearch::compact((string) $row['model']);
+            if ($model === '' || $otherModel === '' || ($model === $otherModel && $brand === ProductSearch::compact((string) $row['brand']))) {
+                throw new RuntimeException("Bu kod $id numaralı ilanda kayıtlı. Aynı ürün için stoğu güncelleyin. Farklı ürünler için iki ilanın marka ve modelini kontrol edin.");
+            }
+            $notes['shared'] ??= "Aynı ana kod $id numaralı ilanda farklı bir modelle kayıtlı. İki parçayı ayıran etiket bilgilerini kontrol edin.";
+        }
+        return array_values($notes);
     }
 
     public static function technicalDefinitions(): array
@@ -598,6 +616,9 @@ final class Product
         $codeToId = [];
         foreach ($definitions as $definition) {
             $codeToId[(string) $definition['code']] = (int) $definition['id'];
+        }
+        if (!isset($codeToId['alternate_code']) && trim((string) ($values['alternate_code'] ?? '')) !== '') {
+            throw new RuntimeException('Diğer Kart Kodu alanı bulunamadı. Ek kodları ürün açıklamasına yazın.');
         }
 
         $deleteStmt = self::pdo()->prepare(

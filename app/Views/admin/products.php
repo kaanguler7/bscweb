@@ -1,6 +1,8 @@
-<?php use App\Models\Product; ?>
+<?php use App\Models\Product;
+use App\Support\ProductSeo; ?>
 <?php
 $isEditing = $editingProduct !== null;
+$published = $flash['listing'] ?? null;
 ?>
 <section class="pt-60 pb-80">
    <div class="container">
@@ -12,6 +14,15 @@ $isEditing = $editingProduct !== null;
          </div>
       </div>
 
+      <?php if ($published): ?>
+         <div class="alert alert-<?= empty($published['notes']) ? 'light' : 'warning' ?>" role="status">
+            <a class="alert-link" href="index.php?route=product&amp;id=<?= (int) $published['id'] ?>" target="_blank" rel="noopener">Mağazada görüntüle</a>
+            · <a class="alert-link" href="index.php?route=admin/products&amp;edit=<?= (int) $published['id'] ?>">İlanı düzenle</a>
+            <?php foreach ($published['notes'] as $note): ?>
+               <div class="mt-2"><?= htmlspecialchars($note, ENT_QUOTES, 'UTF-8') ?></div>
+            <?php endforeach; ?>
+         </div>
+      <?php endif; ?>
       <?php require __DIR__ . '/metrics.php'; ?>
       <div class="row g-4">
          <div class="col-xl-8">
@@ -32,12 +43,12 @@ $isEditing = $editingProduct !== null;
                         <div class="col-12">
                            <label class="form-label" for="product-description">Ürün Açıklaması</label>
                            <textarea class="form-control" id="product-description" name="description" rows="4" maxlength="5000" placeholder="Doğrulanmış parça kodları, uyumlu modeller, kondisyon ve test bilgilerini yazın."><?= htmlspecialchars((string) ($editingProduct['description'] ?? ''), ENT_QUOTES, 'UTF-8') ?></textarea>
-                           <div class="form-text">Yalnızca doğruladığınız teknik ve uyumluluk bilgilerini yazın. Açıklama ürün sayfasında görünür.</div>
+                           <div class="form-text">İlk paragrafta tam parça kodunu, varsa model ve etiket numarasını yazın. Fotoğrafta görülen bir ayrıntı ekleyin. Yalnızca doğrulanmış uyumluluk bilgilerini kullanın.</div>
                         </div>
                         <div class="col-md-3">
                            <label class="form-label">Marka</label>
                            <select class="form-select" name="brand" required>
-                              <option value="">Seçmeyin</option>
+                              <option value="">Marka seçin</option>
                               <?php foreach ($brands as $brandOption): ?>
                                  <option value="<?= htmlspecialchars($brandOption['name'], ENT_QUOTES, 'UTF-8') ?>"
                                     <?= ((string) ($editingProduct['brand'] ?? '') === $brandOption['name']) ? 'selected' : '' ?>>
@@ -51,16 +62,16 @@ $isEditing = $editingProduct !== null;
                            <input class="form-control" type="text" name="model" maxlength="160" value="<?= htmlspecialchars((string) ($editingProduct['model'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                         </div>
                         <div class="col-md-3">
-                           <label class="form-label">Parça Kodu</label>
-                           <input class="form-control" type="text" name="part_code" required maxlength="120" autocomplete="off" placeholder="Örn. 17PW26-4" value="<?= htmlspecialchars((string) ($editingProduct['part_code'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
-                           <div class="form-text">Tek ana parça kodu girin. Diğer uyumlu kodları ürün adı veya teknik bilgi alanlarına yazın.</div>
+                           <label class="form-label" for="part-code">Parça kodu</label>
+                           <input class="form-control" type="text" id="part-code" name="part_code" required maxlength="377" autocomplete="off" placeholder="Örn. 17PW26-4" aria-describedby="part-code-help" value="<?= htmlspecialchars((string) ($editingProduct['part_code'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                           <div class="form-text" id="part-code-help">Ana kodu önce yazın. Virgülle ayırdığınız ek kodlar Diğer Kart Kodu alanına aktarılır.</div>
                         </div>
                         <div class="col-md-3">
                            <label class="form-label">Kategori</label>
                            <select class="form-select" name="category_id" required>
-                              <option value="">Seçmeyin</option>
+                              <option value="">Kategori seçin</option>
                               <?php foreach ($categories as $category): ?>
-                                 <option value="<?= (int) $category['id'] ?>" <?= ((int) ($editingProduct['category_id'] ?? 0) === (int) $category['id']) ? 'selected' : '' ?>>
+                                 <option value="<?= (int) $category['id'] ?>" data-label="<?= htmlspecialchars(ProductSeo::categoryLabel($category['name']), ENT_QUOTES, 'UTF-8') ?>" <?= ((int) ($editingProduct['category_id'] ?? 0) === (int) $category['id']) ? 'selected' : '' ?>>
                                     <?= htmlspecialchars($category['display_name'], ENT_QUOTES, 'UTF-8') ?>
                                  </option>
                               <?php endforeach; ?>
@@ -88,7 +99,7 @@ $isEditing = $editingProduct !== null;
                            <label class="form-label">Ürün Fotoğrafı</label>
                            <input class="form-control" type="file" name="image" accept="image/png,image/jpeg,image/webp" <?= $isEditing ? '' : 'required' ?>>
                            <?php if (!$isEditing): ?>
-                              <div class="form-text">Google ürün sonuçları için yeni üründe gerçek ürün fotoğrafı zorunludur.</div>
+                              <div class="form-text">Parçanın tamamının ve etiketindeki kodun net göründüğü bir fotoğraf yükleyin.</div>
                            <?php endif; ?>
                         </div>
                         <?php if ($isEditing && !empty($editingProduct['image_path'])): ?>
@@ -117,6 +128,11 @@ $isEditing = $editingProduct !== null;
                         <?php endforeach; ?>
                      </div>
 
+                     <div class="mt-3 p-3 bg-light rounded">
+                        <strong>Yayın öncesi kontrol</strong>
+                        <div id="listing-preview" class="text-break" aria-live="polite"></div>
+                        <div class="form-text">Aynı kod başka bir modelde de kullanılıyorsa model alanını doldurun. Aynı üründen yeni stok geldiyse mevcut ilanı güncelleyin.</div>
+                     </div>
                      <div class="mt-20 d-flex gap-2">
                         <button class="tp-btn" type="submit"><?= $isEditing ? 'Güncelle' : 'Ekle' ?></button>
                         <?php if ($isEditing): ?>

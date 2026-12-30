@@ -138,6 +138,12 @@ final class ProductSeo
         $references = [];
         // Keep secondary identifiers from the listing without inferring compatibility.
         $segments = preg_split('/\s*[,;|]+\s*/u', $details) ?: [];
+        if ($original === '' && !empty($product['technical']['alternate_code'])) {
+            $segments = array_merge(
+                preg_split('/\s*[,;|]+\s*/u', $product['technical']['alternate_code']) ?: [],
+                $segments
+            );
+        }
         $seen = preg_split('/[\s,]+/u', mb_strtolower($name . ' ' . self::primaryCode($product), 'UTF-8')) ?: [];
         foreach ($segments as $segment) {
             // Quote a continuous fragment so that "V14 42 DRD TM120" and "49VLX 7810BP" remain intact.

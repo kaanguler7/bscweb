@@ -45,6 +45,37 @@ final class ProductCode
         return $code;
     }
 
+    /** Split pasted or legacy lists without breaking revision strings or model suffixes. */
+    public static function fromEntry(string $input, array &$technical): string
+    {
+        $parts = preg_split('/[,;|\r\n]+/u', $input, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $primary = self::requireValid(array_shift($parts));
+        if (!$parts) {
+            return $primary;
+        }
+
+        $other = [];
+        foreach ($parts as $part) {
+            if (trim($part) !== '') {
+                $other[] = self::requireValid($part);
+            }
+        }
+        $existing = preg_split('/[,;|]+/u', (string) ($technical['alternate_code'] ?? '')) ?: [];
+        $unique = [];
+        foreach (array_merge($existing, $other) as $value) {
+            $value = trim($value);
+            if ($value !== '' && strcasecmp($value, $primary) !== 0) {
+                $unique[mb_strtolower($value, 'UTF-8')] ??= $value;
+            }
+        }
+        $merged = implode(', ', $unique);
+        if (mb_strlen($merged, 'UTF-8') > 255) {
+            throw new RuntimeException('Diğer kart kodları toplam 255 karakteri aşıyor. Ek bilgileri açıklamaya taşıyın.');
+        }
+        $technical['alternate_code'] = $merged;
+        return $primary;
+    }
+
     public static function firstIdentifier(mixed ...$candidates): ?string
     {
         foreach ($candidates as $candidate) {

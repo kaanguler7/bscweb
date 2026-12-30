@@ -14,7 +14,7 @@
 <script src="assets/js/custom/admin-orders.js"></script>
 <?php endif; ?>
 <?php if (str_starts_with($currentRoute, 'admin/products')): ?>
-<script src="assets/js/custom/admin-products.js"></script>
+<script src="assets/js/custom/admin-products.js?v=20261230b"></script>
 <?php endif; ?>
 </body>
 </html>
