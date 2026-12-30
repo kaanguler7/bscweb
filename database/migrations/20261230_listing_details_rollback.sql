@@ -7,7 +7,7 @@ START TRANSACTION;
 UPDATE products SET description = '715G8132-M01-B00-005T kodlu Philips ana kart ilanı. İlan adındaki diğer bilgiler: PHILIPS 43PUS6101/12 715G8132-M01-B00-005T ANAKART. Kart etiketindeki tam kodu ve soket yerleşimini fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
 WHERE id = 1 AND BINARY image_path = 'storage/uploads/products/713de926b22ea8ff475f4f4a.webp'
   AND part_code_id IN (SELECT id FROM part_codes WHERE BINARY code = '715G8132-M01-B00-005T')
-  AND BINARY TRIM(name) = '715G8132-M01-B00-005T, PHILIPS 43PUS6101/12 715G8132-M01-B00-005T ANAKART'
+  AND BINARY TRIM(name) = 'PHILIPS 43PUS6101/12 715G8132-M01-B00-005T ANAKART'
   AND BINARY TRIM(description) = '715G8132-M01-B00-005T Philips 43PUS6101/12 anakartın sol kenarında üst üste iki anten soketi bulunuyor.
 Fotoğrafta kartın sağ yarısında iki gümüş renkli soğutucu görülüyor. Baskı kodunun sonundaki 005T bölümünü ve soket sırasını kontrol edin.';
 UPDATE products SET description = '17IPS62 kodlu LUXOR besleme kartı ilanı. İlan adındaki diğer bilgiler: LUX0132009/01. Besleme kartının tam kodunu ve bağlantı noktalarını fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
@@ -19,7 +19,7 @@ Kartınızda 17IPS62 baskısını bulun. Güç soketlerinin sayısını, konumun
 UPDATE products SET description = '17MB211S kodlu LUXOR ana kart ilanı. İlan adındaki diğer bilgiler: 23603033 , 17MB211S , 10122070 , LUXOR LUX0132009/01 , MAIN BOARD , ANAKART. Kart etiketindeki tam kodu ve soket yerleşimini fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
 WHERE id = 5 AND BINARY image_path = 'storage/uploads/products/11d085bcad753f3a993571fc.webp'
   AND part_code_id IN (SELECT id FROM part_codes WHERE BINARY code = '17MB211S')
-  AND BINARY TRIM(name) = '17MB211S, 23603033 , 17MB211S , 10122070 , LUXOR LUX0132009/01 , MAIN BOARD , ANAKART'
+  AND BINARY TRIM(name) = '23603033 , 17MB211S , 10122070 , LUXOR LUX0132009/01 , MAIN BOARD , ANAKART'
   AND BINARY TRIM(description) = '17MB211S LUXOR LUX0132009/01 anakartın üzerinde VESTEL 17MB211S yazıyor. Sol kenarda kırmızı, beyaz ve sarı RCA girişleri var.
 Kodun sonundaki S harfini ve barkod etiketini kontrol edin. Ürün kaydındaki diğer numaralar 23603033 ve 10122070.';
 UPDATE products SET description = '17MB82S kodlu Seg ana kart ilanı. İlan adındaki diğer bilgiler: 39226B , VESTEL , SEG , Main Board , Ana Kart ,23176783. Kart etiketindeki tam kodu ve soket yerleşimini fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
@@ -37,7 +37,7 @@ Kendi kartınızın güç soketlerini ve bağlantı yönlerini fotoğraftaki yer
 UPDATE products SET description = '17MB120 kodlu Vestel ana kart ilanı. İlan adındaki diğer bilgiler: VESTEL 4K SMART 49UB8300 49" LED TV , 17MB120 , 10105816. Kart etiketindeki tam kodu ve soket yerleşimini fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
 WHERE id = 8 AND BINARY image_path = 'storage/uploads/products/657848517230837a316b69bf.webp'
   AND part_code_id IN (SELECT id FROM part_codes WHERE BINARY code = '17MB120')
-  AND BINARY TRIM(name) = '17MB120, VESTEL 4K SMART 49UB8300 49" LED TV , 17MB120 , 10105816 ,'
+  AND BINARY TRIM(name) = 'VESTEL 4K SMART 49UB8300 49" LED TV , 17MB120 , 10105816 ,'
   AND BINARY TRIM(description) = '17MB120 Vestel 49UB8300 anakartın sol alt bölümünde SCART ve iki sütuna dizilmiş altı renkli RCA soketi bulunuyor.
 Ürün kaydındaki ek numara 10105816. Sipariş verirken kartın barkodunu ve panel kodunu birlikte kontrol edin.';
 UPDATE products SET description = 'S100FAPC2LV0.2 kodlu Samsung T-Con kartı ilanı. İlan adındaki diğer bilgiler: SAMSUNG LE32D550K1W , TCON BOARD. T-Con kodunu, panel etiketini ve flex bağlantılarını fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
@@ -55,19 +55,19 @@ Fotoğraftaki uzun yeşil kartta birbirinden uzak iki siyah dikdörtgen parça v
 UPDATE products SET description = 'BN44-00438C kodlu Samsung besleme kartı ilanı. İlan adındaki diğer bilgiler: Samsung LTF320HN01 POWER Board, BN44-00438C, I2632F1_BDY, Samsung LE32D550K1W, LE32D551K2W. Besleme kartının tam kodunu ve bağlantı noktalarını fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
 WHERE id = 11 AND BINARY image_path = 'storage/uploads/products/f8783864f0f1845b1fba5eab.webp'
   AND part_code_id IN (SELECT id FROM part_codes WHERE BINARY code = 'BN44-00438C')
-  AND BINARY TRIM(name) = 'BN44-00438C, Samsung LTF320HN01 POWER Board, BN44-00438C, I2632F1_BDY, Samsung LE32D550K1W, LE32D551K2W'
+  AND BINARY TRIM(name) = 'Samsung LTF320HN01 POWER Board, BN44-00438C, I2632F1_BDY, Samsung LE32D550K1W, LE32D551K2W'
   AND BINARY TRIM(description) = 'BN44-00438C Samsung LE32D550K1W besleme kartında REV 1.1 baskısı ve ortada uzun bir metal soğutucu var.
 Kart kodunu fotoğraftaki 26″/32″ yazısının altında bulabilirsiniz. Ürün kaydında I2632F1_BDY, LTF320HN01 ve LE32D551K2W de geçiyor. Tam kart kodu ile soketleri karşılaştırın.';
 UPDATE products SET description = 'BN41-01751A kodlu Samsung ana kart ilanı. İlan adındaki diğer bilgiler: BN94-05410F, Samsung LE32D550K1, LE32D550K1W , Main Board, Ana Kart, LTF320HN01. Kart etiketindeki tam kodu ve soket yerleşimini fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
 WHERE id = 12 AND BINARY image_path = 'storage/uploads/products/2aa8977daf68fa120da7067c.webp'
-  AND part_code_id IN (SELECT id FROM part_codes WHERE BINARY code = 'BN41-01751A')
+  AND part_code_id IN (SELECT id FROM part_codes WHERE BINARY code = 'BN41-01751A,')
   AND BINARY TRIM(name) = 'BN41-01751A, BN94-05410F, Samsung LE32D550K1, LE32D550K1W , Main Board, Ana Kart, LTF320HN01'
   AND BINARY TRIM(description) = 'BN41-01751A Samsung LE32D550K1W anakartın sol üstündeki beyaz etikette BN94-05410F yazıyor.
 Üst kenardaki kart baskısını ve barkod üzerindeki numarayı ayrı ayrı kontrol edin. Ürün kaydında LE32D550K1 ve LTF320HN01 bilgileri de yer alıyor.';
 UPDATE products SET description = 'BN96-17116L kodlu Samsung flex kablo ilanı. İlan adındaki diğer bilgiler: REV.00 , LE32D550K1W , LE32D551K2W T CON ANAKART ARASI LVDS FLEX KABLO. Kablodaki baskı kodunu, uç yönünü ve bağlantı düzenini fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
 WHERE id = 13 AND BINARY image_path = 'storage/uploads/products/fc4919d2c6520a9e8641f71a.webp'
   AND part_code_id IN (SELECT id FROM part_codes WHERE BINARY code = 'BN96-17116L')
-  AND BINARY TRIM(name) = 'BN96-17116L , REV.00 , LE32D550K1W , LE32D551K2W T CON ANAKART ARASI LVDS FLEX KABLO'
+  AND BINARY TRIM(name) = 'BN96-17116L , REV.00 , LE32D550K1W  , LE32D551K2W T CON ANAKART ARASI LVDS FLEX KABLO'
   AND BINARY TRIM(description) = 'BN96-17116L Samsung LE32D550K1W flex kablonun panel ucunda PANEL REV.00 etiketi görülüyor.
 Anakart ile T-Con arasındaki kablonun son harfini, uç yönünü ve genişliğini karşılaştırın. Kayıtta LE32D551K2W modeli de geçiyor.';
 UPDATE products SET description = '17-INV02-4 kodlu Vestel inverter kartı ilanı. İlan adındaki diğer bilgiler: MILLENIUM 32800 32"TFT-LCD. İnverter kartının tam kodunu ve bağlantı noktalarını fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
@@ -85,7 +85,7 @@ Vestel 32800 için kart seçerken panel etiketini ve V9 ibaresini kontrol edin. 
 UPDATE products SET description = '17PW20.1 kodlu Vestel besleme kartı ilanı. İlan adındaki diğer bilgiler: 20382960 , 20383008 , VESTEL , POWER BOAR , MILLENIUM 32800 32"TFT-LCDD , BESLEME KARTI. Besleme kartının tam kodunu ve bağlantı noktalarını fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
 WHERE id = 16 AND BINARY image_path = 'storage/uploads/products/d1f88c07d7918122f815a1dd.webp'
   AND part_code_id IN (SELECT id FROM part_codes WHERE BINARY code = '17PW20.1')
-  AND BINARY TRIM(name) = '17PW20.1 , 20382960 , 20383008 , VESTEL , POWER BOAR , MILLENIUM 32800 32"TFT-LCDD , BESLEME KARTI ,'
+  AND BINARY TRIM(name) = '17PW20.1 , 20382960 , 20383008 , VESTEL , POWER BOAR ,  MILLENIUM 32800 32"TFT-LCDD , BESLEME KARTI ,'
   AND BINARY TRIM(description) = '17PW20.1 Vestel Millenium 32800 besleme kartı için ürün kaydındaki diğer numaralar 20382960 ve 20383008.
 Fotoğrafta sağ üstteki sarı trafonun etiketinde 30036822 okunuyor. Kartı seçerken ana baskı kodunu ve güç soketlerini birlikte karşılaştırın.';
 UPDATE products SET description = '17MB12-2 kodlu Vestel ana kart ilanı. İlan adındaki diğer bilgiler: VESTEL 32800 , MAIN BOARD , ANAKART , 20380890. Kart etiketindeki tam kodu ve soket yerleşimini fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
@@ -103,10 +103,10 @@ WHERE id = 18 AND BINARY image_path = 'storage/uploads/products/75efbb3bb564c7c8
 UPDATE products SET description = 'BN44-00422A kodlu Samsung besleme kartı ilanı. İlan adındaki diğer bilgiler: SAMSUNG UE46D5500 Power Board , BN44-00422A , PD46A0_BSM , PD46A1_BSM , LTJ460HN01-J, SAMSUNG UE46D5000. Besleme kartının tam kodunu ve bağlantı noktalarını fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
 WHERE id = 19 AND BINARY image_path = 'storage/uploads/products/8602e7f9de73e39e5be26db6.webp'
   AND part_code_id IN (SELECT id FROM part_codes WHERE BINARY code = 'BN44-00422A')
-  AND BINARY TRIM(name) = 'BN44-00422A, SAMSUNG UE46D5500 Power Board , BN44-00422A , PD46A0_BSM , PD46A1_BSM , LTJ460HN01-J, SAMSUNG UE46D5000'
+  AND BINARY TRIM(name) = 'SAMSUNG UE46D5500 Power Board , BN44-00422A , PD46A0_BSM , PD46A1_BSM , LTJ460HN01-J, SAMSUNG UE46D5000'
   AND BINARY TRIM(description) = 'BN44-00422A Samsung UE46D5000 besleme kartında dört gümüş renkli soğutucu ve üst bölümde iki bakır sargılı halka bobin görülüyor.
 PD46A0_BSM, PD46A1_BSM, LTJ460HN01-J ve UE46D5500 ürün kaydındaki ek referanslardır. Baskı kodunu, soketleri ve panel etiketini karşılaştırın.';
-UPDATE products SET description = 'BN94-05074A kodlu Samsung ana kart ilanı. İlan adındaki diğer bilgiler: BN41-01661,BN94-05074A, SAMSUNG UE46D5000 ANAKART. Kart etiketindeki tam kodu ve soket yerleşimini fotoğrafla karşılaştırın.', name = 'BN94-05074A, BN41-01661,BN94-05074A, SAMSUNG UE46D5000 ANAKART', updated_at = CURRENT_TIMESTAMP
+UPDATE products SET description = 'BN94-05074A kodlu Samsung ana kart ilanı. İlan adındaki diğer bilgiler: BN41-01661,BN94-05074A, SAMSUNG UE46D5000 ANAKART. Kart etiketindeki tam kodu ve soket yerleşimini fotoğrafla karşılaştırın.', name = 'BN41-01661,BN94-05074A, SAMSUNG UE46D5000 ANAKART', updated_at = CURRENT_TIMESTAMP
 WHERE id = 20 AND BINARY image_path = 'storage/uploads/products/6d1817c47d1e6be21ffc0558.webp'
   AND part_code_id IN (SELECT id FROM part_codes WHERE BINARY code = 'BN94-05074A')
   AND BINARY TRIM(name) = 'BN94-05074A, BN41-01661B, Samsung UE46D5000 Anakart'
@@ -133,7 +133,7 @@ CBPFD7WBBOCT, 703TQEPL049, E0A02B46T ve LC420DUN-PGP1 ürün kaydında geçiyor.
 UPDATE products SET description = '17IPS12 kodlu Seg besleme kartı ilanı. İlan adındaki diğer bilgiler: SEG,48SCF7620,17IPS12 POWER BOARD, VESTEL UYUMLU. Besleme kartının tam kodunu ve bağlantı noktalarını fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
 WHERE id = 24 AND BINARY image_path = 'storage/uploads/products/f1c704a496e0936c2e08a69a.webp'
   AND part_code_id IN (SELECT id FROM part_codes WHERE BINARY code = '17IPS12')
-  AND BINARY TRIM(name) = '17IPS12, SEG,48SCF7620,17IPS12 POWER BOARD, VESTEL UYUMLU'
+  AND BINARY TRIM(name) = 'SEG,48SCF7620,17IPS12 POWER BOARD, VESTEL UYUMLU'
   AND BINARY TRIM(description) = '17IPS12 SEG 48SCF7620 besleme kartının fotoğrafında VESTEL 17IPS12 baskısıyla birlikte siyah ve beyaz çok pinli soketler görülüyor.
 Aynı 17IPS12 baskısı farklı televizyonlarda görülebilir. SEG model etiketinizle birlikte kartınızın barkod numarasını ve soketlerini karşılaştırın.';
 UPDATE products SET description = '17MB211 kodlu Seg ana kart ilanı. İlan adındaki diğer bilgiler: 23466745, SEG 48SCF7620, Main Board, Ana Kart, VES430UNDL-2D. Kart etiketindeki tam kodu ve soket yerleşimini fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
@@ -151,13 +151,13 @@ WHERE id = 26 AND BINARY image_path = 'storage/uploads/products/9e8c47147d1a2fdc
 UPDATE products SET description = '715G5246-P01-000-002S kodlu Philips besleme kartı ilanı. İlan adındaki diğer bilgiler: PLTV1Q656GAD1 , 715G5246-P01-000-002S , Philips 42PFL507H/12 Power Board , LC420EUE-SEM2 40pfl3107K/02. Besleme kartının tam kodunu ve bağlantı noktalarını fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
 WHERE id = 27 AND BINARY image_path = 'storage/uploads/products/fa6791d0f45b0a4c457df881.webp'
   AND part_code_id IN (SELECT id FROM part_codes WHERE BINARY code = '715G5246-P01-000-002S')
-  AND BINARY TRIM(name) = '715G5246-P01-000-002S, PLTV1Q656GAD1 , 715G5246-P01-000-002S , Philips 42PFL507H/12 Power Board , LC420EUE-SEM2 40pfl3107K/02'
+  AND BINARY TRIM(name) = 'PLTV1Q656GAD1 , 715G5246-P01-000-002S , Philips 42PFL507H/12 Power Board , LC420EUE-SEM2 40pfl3107K/02'
   AND BINARY TRIM(description) = '715G5246-P01-000-002S Philips 40PFL3107K/02 besleme kartının sağ kenarında kod baskısı, alt kenarında farklı genişlikte iki beyaz soket var.
 Ürün kaydındaki PLTV1Q656GAD1 ve LC420EUE-SEM2 kodlarını kontrol edin. 42PFL507H/12 için kart ararken soket dizilimini ve model etiketini karşılaştırın.';
 UPDATE products SET description = '17MB82S kodlu Vestel ana kart ilanı. İlan adındaki diğer bilgiler: 23244683 , 23243316 , 17MB82S , VESTEL 42FA5100 , MAIN BOARD , ANAKART. Kart etiketindeki tam kodu ve soket yerleşimini fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
 WHERE id = 28 AND BINARY image_path = 'storage/uploads/products/13c6998b99d9a5cd0ac9abe7.webp'
   AND part_code_id IN (SELECT id FROM part_codes WHERE BINARY code = '17MB82S')
-  AND BINARY TRIM(name) = '17MB82S, 23244683 , 23243316 , 17MB82S , VESTEL 42FA5100 , MAIN BOARD , ANAKART'
+  AND BINARY TRIM(name) = '23244683 , 23243316 , 17MB82S , VESTEL 42FA5100 , MAIN BOARD , ANAKART'
   AND BINARY TRIM(description) = '17MB82S Vestel 42FA5100 anakartın beyaz barkod etiketinde 23244683 yazıyor. Solda uzun bir şerit kablo soketi görülüyor.
 Aynı baskı koduna sahip anakartları barkod numarasından ayırt edebilirsiniz. Ürün kaydında 23243316 da geçiyor. Panel etiketini ayrıca kontrol edin.';
 UPDATE products SET description = '17IPS71 kodlu Vestel besleme kartı ilanı. İlan adındaki diğer bilgiler: 23309016, 190814R4, VESTEL 42FA5100, Power Board, Besleme, VES430UNSL-3D-U01. Besleme kartının tam kodunu ve bağlantı noktalarını fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
@@ -175,7 +175,7 @@ WHERE id = 30 AND BINARY image_path = 'storage/uploads/products/772b764d7475c5a7
 UPDATE products SET description = '17MB180E kodlu Vestel ana kart ilanı. İlan adındaki diğer bilgiler: 65U9600 ANAKART, 17MB180E, 10133008 3800_. Kart etiketindeki tam kodu ve soket yerleşimini fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
 WHERE id = 32 AND BINARY image_path = 'storage/uploads/products/47a9e0642ad60d6a41527d1d.webp'
   AND part_code_id IN (SELECT id FROM part_codes WHERE BINARY code = '17MB180E')
-  AND BINARY TRIM(name) = '17MB180E, 65U9600 ANAKART, 17MB180E, 10133008 3800_,'
+  AND BINARY TRIM(name) = '65U9600 ANAKART, 17MB180E, 10133008 3800_,'
   AND BINARY TRIM(description) = '17MB180E Vestel 65U9600 anakart üzerinde VESTEL 17MB180E baskısı var. Ürün kaydındaki ek numara 10133008.
 Fotoğrafta kartın sol orta bölümünde siyah kanatlı bir soğutucu görülüyor. Kodun sonundaki E harfini ve panel etiketini kontrol edin.';
 UPDATE products SET description = '17IPS72 kodlu Vestel besleme kartı ilanı. İlan adındaki diğer bilgiler: 23626489 , VESTEL 65U9500 65” 4K SMART TV , POWER BOARD. Besleme kartının tam kodunu ve bağlantı noktalarını fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
@@ -187,19 +187,19 @@ Fotoğrafta sol ortadaki büyük sarı trafoyu ve güç soketlerinin konumların
 UPDATE products SET description = '17IPS12 kodlu Vestel besleme kartı ilanı. İlan adındaki diğer bilgiler: VESTEL 48FD7300 POWER BOARD , 17IPS12 , 23321119 , VES490UNDS-2D-N13, 50FD7300. Besleme kartının tam kodunu ve bağlantı noktalarını fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
 WHERE id = 34 AND BINARY image_path = 'storage/uploads/products/1a6af70aad007e7f88310cd5.webp'
   AND part_code_id IN (SELECT id FROM part_codes WHERE BINARY code = '17IPS12')
-  AND BINARY TRIM(name) = '17IPS12, VESTEL 48FD7300 POWER BOARD , 17IPS12 , 23321119 , VES490UNDS-2D-N13, 50FD7300'
+  AND BINARY TRIM(name) = 'VESTEL 48FD7300 POWER BOARD , 17IPS12 , 23321119 , VES490UNDS-2D-N13, 50FD7300'
   AND BINARY TRIM(description) = '17IPS12 Vestel 50FD7300 besleme kartı. Ürün kaydında 23321119 ve VES490UNDS-2D-N13 referansları geçiyor.
 Fotoğrafta VESTEL 17IPS12 baskısı sağ üstte görülüyor. 48FD7300 için de arama yapıyorsanız siparişten önce kart barkodunu ve panel etiketini teyit edin.';
 UPDATE products SET description = '17MB110S kodlu Vestel ana kart ilanı. İlan adındaki diğer bilgiler: 50FD7300, VESTEL MAİN BOARD, 17MB110S, 10115761, 23493441, 28050866. Kart etiketindeki tam kodu ve soket yerleşimini fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
 WHERE id = 35 AND BINARY image_path = 'storage/uploads/products/c08de17462fe514cac170d6f.webp'
-  AND part_code_id IN (SELECT id FROM part_codes WHERE BINARY code = '17MB110S')
-  AND BINARY TRIM(name) = '17MB110S, 50FD7300, VESTEL MAİN BOARD, 17MB110S, 10115761, 23493441, 28050866'
+  AND part_code_id IN (SELECT id FROM part_codes WHERE BINARY code = '17MB110S,23493441')
+  AND BINARY TRIM(name) = '50FD7300, VESTEL MAİN BOARD, 17MB110S, 10115761, 23493441, 28050866'
   AND BINARY TRIM(description) = '17MB110S Vestel 50FD7300 anakartın beyaz barkod etiketinde 23493441 ve 28050866 numaraları okunuyor.
 Kartın üzerindeki 17MB110S baskısıyla birlikte barkod numarasını ve panel etiketini karşılaştırın. Ürün kaydındaki diğer numara 10115761.';
 UPDATE products SET description = 'BN44-00523B kodlu Samsung besleme kartı ilanı. İlan adındaki diğer bilgiler: UE55ES8000, SAMSUNG POWER KART, BN44-00523B, PD55B2Q_CDY. Besleme kartının tam kodunu ve bağlantı noktalarını fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
 WHERE id = 37 AND BINARY image_path = 'storage/uploads/products/99b391827489644a6c29431a.webp'
-  AND part_code_id IN (SELECT id FROM part_codes WHERE BINARY code = 'BN44-00523B')
-  AND BINARY TRIM(name) = 'BN44-00523B, UE55ES8000, SAMSUNG POWER KART, BN44-00523B, PD55B2Q_CDY'
+  AND part_code_id IN (SELECT id FROM part_codes WHERE BINARY code = 'BN44-00523B, PD55B2Q_CDY')
+  AND BINARY TRIM(name) = 'UE55ES8000, SAMSUNG POWER KART, BN44-00523B, PD55B2Q_CDY'
   AND BINARY TRIM(description) = 'BN44-00523B Samsung UE55ES8000 besleme kartı. Ürün kaydındaki ek kod PD55B2Q_CDY. Sol kenarda üst üste iki beyaz soket var.
 Fotoğraftaki iki uzun yatay soğutucunun ve güç soketlerinin konumunu kartınızla karşılaştırın. Parça kodunun sonundaki B harfini kontrol edin.';
 UPDATE products SET description = '6632L-0520A kodlu Vestel inverter kartı ilanı. İlan adındaki diğer bilgiler: PNEL-T805A, REV-0.6, Vestel 42PF7014, Inverter Board, LC420WU. İnverter kartının tam kodunu ve bağlantı noktalarını fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
@@ -241,7 +241,7 @@ Fotoğraftaki beyaz soket CH− ile CH+ tuşları arasında. Soketin yerini ve m
 UPDATE products SET description = 'TP.MS3463S.PB801 kodlu AWOX ana kart ilanı. İlan adındaki diğer bilgiler: Awox AWX3282 Main Board , TP.MS3463S.PB801 , VVH32H147G022LTY , KM032DLDRH0095 , CV315PW055. Kart etiketindeki tam kodu ve soket yerleşimini fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
 WHERE id = 45 AND BINARY image_path = 'storage/uploads/products/2b0657e1557be0cfbccf4ea5.webp'
   AND part_code_id IN (SELECT id FROM part_codes WHERE BINARY code = 'TP.MS3463S.PB801')
-  AND BINARY TRIM(name) = 'TP.MS3463S.PB801, Awox AWX3282 Main Board , TP.MS3463S.PB801 , VVH32H147G022LTY , KM032DLDRH0095 , CV315PW055'
+  AND BINARY TRIM(name) = 'Awox AWX3282 Main Board , TP.MS3463S.PB801 , VVH32H147G022LTY , KM032DLDRH0095 , CV315PW055'
   AND BINARY TRIM(description) = 'TP.MS3463S.PB801 AWOX AWX3282 anakartta kod baskısı gümüş renkli soğutucunun altında. Sağ kenarda iki HDMI soketi var.
 Ürün kaydında VVH32H147G022LTY, KM032DLDRH0095 ve CV315PW055 kodları da yer alıyor. Panel etiketi ve PB801 son ekini kontrol edin.';
 UPDATE products SET description = 'Z02190R-5 kodlu Grundig ana kart ilanı. İlan adındaki diğer bilgiler: SLAAJZ, Beko B49L 8860 5S, Main Board, Ana Kart, LC490EGY-SKM3 , GRUNDİG. Kart etiketindeki tam kodu ve soket yerleşimini fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
@@ -259,13 +259,13 @@ Kayıtta 48DHUR01.0GB ve AL55L 8960 5B bilgileri de yer alıyor. Modül etiketin
 UPDATE products SET description = 'APP125AM kodlu Grundig besleme kartı ilanı. İlan adındaki diğer bilgiler: AP-P125AM, 2955046703, ZWK910R, Grundig 49VLX 7810BP, Power Board, Besleme, 49CLX7820BP. Besleme kartının tam kodunu ve bağlantı noktalarını fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
 WHERE id = 48 AND BINARY image_path = 'storage/uploads/products/8e53fbf8bbb0e8111738d602.webp'
   AND part_code_id IN (SELECT id FROM part_codes WHERE BINARY code = 'APP125AM')
-  AND BINARY TRIM(name) = 'APP125AM, AP-P125AM, 2955046703, ZWK910R, Grundig 49VLX 7810BP, Power Board, Besleme, 49CLX7820BP'
+  AND BINARY TRIM(name) = 'AP-P125AM, 2955046703, ZWK910R, Grundig 49VLX 7810BP, Power Board, Besleme, 49CLX7820BP'
   AND BINARY TRIM(description) = 'AP-P125AM Grundig 49CLX7820BP besleme kartının sağ üst kenarında 2955046703 numarası, sağ altta DELTA logosu görülüyor.
 APP125AM olarak da kayıtlı bu kart için ZWK910R ve 49VLX 7810BP referansları geçiyor. Etiketi ve güç soketlerini karşılaştırın.';
 UPDATE products SET description = 'DPS139DP kodlu Arçelik besleme kartı ilanı. İlan adındaki diğer bilgiler: DPS-139DP , 139DP A , 2950293804 , XTT910R , BEKO , B40-LB-4320 , B40-LB-5333 , A40-LB-5333 , LTA400HM23 , LTA400HN23 , Power Board , Besleme Kartı , PSU , ARÇELİK , A40-LB-5333. Besleme kartının tam kodunu ve bağlantı noktalarını fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
 WHERE id = 50 AND BINARY image_path = 'storage/uploads/products/e4fef0be0416680a9f94a3e1.webp'
   AND part_code_id IN (SELECT id FROM part_codes WHERE BINARY code = 'DPS139DP')
-  AND BINARY TRIM(name) = 'DPS139DP, DPS-139DP , 139DP A , 2950293804 , XTT910R , BEKO , B40-LB-4320 , B40-LB-5333 , A40-LB-5333 , LTA400HM23 , LTA400HN23 , Power Board , Besleme Kartı , PSU , ARÇELİK , A40-LB-5333'
+  AND BINARY TRIM(name) = 'DPS-139DP , 139DP A , 2950293804 , XTT910R , BEKO , B40-LB-4320 , B40-LB-5333 , A40-LB-5333 , LTA400HM23 , LTA400HN23 , Power Board , Besleme Kartı , PSU , ARÇELİK , A40-LB-5333'
   AND BINARY TRIM(description) = 'DPS-139DP Arçelik A40-LB-5333 besleme kartının sol kenarında üst üste iki beyaz soket var. Ürün kaydında XTT910R ve 2950293804 geçiyor.
 DPS139DP için kayıttaki diğer referanslar 139DP A, LTA400HM23 ve LTA400HN23. Beko B40-LB-4320 veya B40-LB-5333 için kartı panel etiketiyle birlikte teyit edin.';
 UPDATE products SET description = 'ELMT6886-FG95 kodlu ONVO ana kart ilanı. İlan adındaki diğer bilgiler: ONVO OV50F900 MAİN BOARD. Kart etiketindeki tam kodu ve soket yerleşimini fotoğrafla karşılaştırın.', updated_at = CURRENT_TIMESTAMP
