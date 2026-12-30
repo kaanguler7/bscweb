@@ -5,12 +5,20 @@ namespace App\Models;
 use App\Core\App;
 use App\Core\Database;
 use App\Support\ProductCode;
+use App\Support\ProductSearch;
+use App\Support\ProductSeo;
 use PDO;
 use RuntimeException;
 use Throwable;
 
 final class Product
 {
+    private const CATALOG_FROM = ' FROM products p
+                LEFT JOIN categories c ON c.id = p.category_id
+                LEFT JOIN brands b ON b.id = p.brand_id
+                LEFT JOIN product_models m ON m.id = p.model_id
+                LEFT JOIN part_codes pc ON pc.id = p.part_code_id';
+
     public const KDV_RATE = 0.20;
 
     private static function pdo(): PDO
@@ -25,12 +33,8 @@ final class Product
 
     private static function baseSelect(): string
     {
-        return 'SELECT p.*, c.name AS category_name, b.name AS brand, m.name AS model, pc.code AS part_code
-                FROM products p
-                LEFT JOIN categories c ON c.id = p.category_id
-                LEFT JOIN brands b ON b.id = p.brand_id
-                LEFT JOIN product_models m ON m.id = p.model_id
-                LEFT JOIN part_codes pc ON pc.id = p.part_code_id';
+        return 'SELECT p.*, c.name AS category_name, b.name AS brand, m.name AS model, pc.code AS part_code'
+            . self::CATALOG_FROM;
     }
 
     public static function all(): array
@@ -44,9 +48,9 @@ final class Product
         $limit = max(1, min(50000, $limit));
 
         if (self::isSqlSrv()) {
-            $sql = 'SELECT TOP(:limit) id, created_at, updated_at FROM products ORDER BY id DESC';
+            $sql = 'SELECT TOP(:limit) id, category_id, created_at, updated_at FROM products ORDER BY id DESC';
         } else {
-            $sql = 'SELECT id, created_at, updated_at FROM products ORDER BY id DESC LIMIT :limit';
+            $sql = 'SELECT id, category_id, created_at, updated_at FROM products ORDER BY id DESC LIMIT :limit';
         }
 
         $stmt = self::pdo()->prepare($sql);
@@ -102,53 +106,36 @@ final class Product
         return $product;
     }
 
-    public static function filter(?string $query, ?int $categoryId, array $brands = [], bool $inStockOnly = false): array
+    private static function catalogWhere(?string $query, ?int $categoryId, array $brands, bool $inStockOnly): array
     {
-        $sql = self::baseSelect() . ' WHERE 1=1';
-        $params = [];
-
+        [$search, $params] = ProductSearch::condition($query);
+        $where = ' WHERE 1=1' . $search;
         if ($categoryId !== null) {
             [$clause, $categoryParams] = self::categoryInClause($categoryId, 'cat');
-            $sql .= $clause;
-            $params = array_merge($params, $categoryParams);
+            $where .= $clause;
+            $params += $categoryParams;
         }
 
-        if ($query !== null && trim($query) !== '') {
-            $like = '%' . trim($query) . '%';
-            $sql .= ' AND (
-                p.name LIKE :q1
-                OR COALESCE(b.name, \'\') LIKE :q2
-                OR COALESCE(m.name, \'\') LIKE :q3
-                OR COALESCE(pc.code, \'\') LIKE :q4
-                OR EXISTS (
-                    SELECT 1
-                    FROM product_technical_specs pts
-                    WHERE pts.product_id = p.id AND pts.value LIKE :q5
-                )
-            )';
-            $params['q1'] = $like;
-            $params['q2'] = $like;
-            $params['q3'] = $like;
-            $params['q4'] = $like;
-            $params['q5'] = $like;
-        }
-
-        $brands = array_values(array_filter(array_map('trim', $brands), static fn(string $b): bool => $b !== ''));
-        if ($brands !== []) {
-            $brandPlaceholders = [];
-            foreach ($brands as $idx => $brand) {
-                $key = ':brand' . $idx;
-                $brandPlaceholders[] = $key;
-                $params[ltrim($key, ':')] = $brand;
+        $placeholders = [];
+        foreach (array_values($brands) as $i => $brand) {
+            if (is_string($brand) && trim($brand) !== '') {
+                $placeholders[] = ':brand' . $i;
+                $params['brand' . $i] = trim($brand);
             }
-            $sql .= ' AND b.name IN (' . implode(',', $brandPlaceholders) . ')';
         }
-
+        if ($placeholders !== []) {
+            $where .= ' AND b.name IN (' . implode(',', $placeholders) . ')';
+        }
         if ($inStockOnly) {
-            $sql .= ' AND p.stock > 0';
+            $where .= ' AND p.stock > 0';
         }
+        return [$where, $params];
+    }
 
-        $sql .= ' ORDER BY p.id DESC';
+    public static function filter(?string $query, ?int $categoryId, array $brands = [], bool $inStockOnly = false): array
+    {
+        [$where, $params] = self::catalogWhere($query, $categoryId, $brands, $inStockOnly);
+        $sql = self::baseSelect() . $where . ProductSearch::orderBy($query, $params);
         $stmt = self::pdo()->prepare($sql);
         $stmt->execute($params);
 
@@ -156,61 +143,13 @@ final class Product
     }
 
     /**
-     * Ürün filtreleme + sayfalama (public sayfa için, MSSQL uyumlu)
+     * Katalog filtreleme ve sayfalama
      * @return array{items: array, total: int, page: int, perPage: int, totalPages: int}
      */
     public static function filterPaginated(?string $query, ?int $categoryId, array $brands = [], bool $inStockOnly = false, int $page = 1, int $perPage = 15): array
     {
-        $where = ' WHERE 1=1';
-        $params = [];
-
-        if ($categoryId !== null) {
-            [$clause, $categoryParams] = self::categoryInClause($categoryId, 'cat');
-            $where .= $clause;
-            $params = array_merge($params, $categoryParams);
-        }
-
-        if ($query !== null && trim($query) !== '') {
-            $like = '%' . trim($query) . '%';
-            $where .= ' AND (
-                p.name LIKE :q1
-                OR COALESCE(b.name, \'\') LIKE :q2
-                OR COALESCE(m.name, \'\') LIKE :q3
-                OR COALESCE(pc.code, \'\') LIKE :q4
-                OR EXISTS (
-                    SELECT 1
-                    FROM product_technical_specs pts
-                    WHERE pts.product_id = p.id AND pts.value LIKE :q5
-                )
-            )';
-            $params['q1'] = $like;
-            $params['q2'] = $like;
-            $params['q3'] = $like;
-            $params['q4'] = $like;
-            $params['q5'] = $like;
-        }
-
-        $brands = array_values(array_filter(array_map('trim', $brands), static fn(string $b): bool => $b !== ''));
-        if ($brands !== []) {
-            $brandPlaceholders = [];
-            foreach ($brands as $idx => $brand) {
-                $key = ':brand' . $idx;
-                $brandPlaceholders[] = $key;
-                $params[ltrim($key, ':')] = $brand;
-            }
-            $where .= ' AND b.name IN (' . implode(',', $brandPlaceholders) . ')';
-        }
-
-        if ($inStockOnly) {
-            $where .= ' AND p.stock > 0';
-        }
-
-        // Toplam sayı
-        $countSql = 'SELECT COUNT(*) FROM products p
-                     LEFT JOIN categories c ON c.id = p.category_id
-                     LEFT JOIN brands b ON b.id = p.brand_id
-                     LEFT JOIN product_models m ON m.id = p.model_id
-                     LEFT JOIN part_codes pc ON pc.id = p.part_code_id' . $where;
+        [$where, $params] = self::catalogWhere($query, $categoryId, $brands, $inStockOnly);
+        $countSql = 'SELECT COUNT(*)' . self::CATALOG_FROM . $where;
         $countStmt = self::pdo()->prepare($countSql);
         $countStmt->execute($params);
         $total = (int) $countStmt->fetchColumn();
@@ -220,11 +159,8 @@ final class Product
         if ($page > $totalPages) $page = $totalPages;
         $offset = ($page - 1) * $perPage;
 
-        if (self::isSqlSrv()) {
-            $sql = self::baseSelect() . $where . ' ORDER BY p.id DESC OFFSET :offset ROWS FETCH NEXT :limit ROWS ONLY';
-        } else {
-            $sql = self::baseSelect() . $where . ' ORDER BY p.id DESC LIMIT :limit OFFSET :offset';
-        }
+        $sql = self::baseSelect() . $where . ProductSearch::orderBy($query, $params);
+        $sql .= self::isSqlSrv() ? ' OFFSET :offset ROWS FETCH NEXT :limit ROWS ONLY' : ' LIMIT :limit OFFSET :offset';
 
         $stmt = self::pdo()->prepare($sql);
         foreach ($params as $key => $value) {
@@ -243,43 +179,11 @@ final class Product
         ];
     }
 
-    public static function brandFacets(?int $categoryId, ?string $query = null): array
+    public static function brandFacets(?int $categoryId, ?string $query = null, bool $inStockOnly = false): array
     {
-        $sql = 'SELECT b.name AS brand, COUNT(*) AS total
-                FROM products p
-                LEFT JOIN brands b ON b.id = p.brand_id
-                LEFT JOIN product_models m ON m.id = p.model_id
-                LEFT JOIN part_codes pc ON pc.id = p.part_code_id
-                WHERE b.name IS NOT NULL';
-        $params = [];
-
-        if ($categoryId !== null) {
-            [$clause, $categoryParams] = self::categoryInClause($categoryId, 'facet_cat');
-            $sql .= $clause;
-            $params = array_merge($params, $categoryParams);
-        }
-
-        if ($query !== null && trim($query) !== '') {
-            $like = '%' . trim($query) . '%';
-            $sql .= ' AND (
-                p.name LIKE :fq1
-                OR b.name LIKE :fq2
-                OR COALESCE(m.name, \'\') LIKE :fq3
-                OR COALESCE(pc.code, \'\') LIKE :fq4
-                OR EXISTS (
-                    SELECT 1
-                    FROM product_technical_specs pts
-                    WHERE pts.product_id = p.id AND pts.value LIKE :fq5
-                )
-            )';
-            $params['fq1'] = $like;
-            $params['fq2'] = $like;
-            $params['fq3'] = $like;
-            $params['fq4'] = $like;
-            $params['fq5'] = $like;
-        }
-
-        $sql .= ' GROUP BY b.name ORDER BY b.name ASC';
+        [$where, $params] = self::catalogWhere($query, $categoryId, [], $inStockOnly);
+        $sql = 'SELECT b.name AS brand, COUNT(*) AS total' . self::CATALOG_FROM . $where
+            . ' AND b.name IS NOT NULL GROUP BY b.name ORDER BY b.name ASC';
         $stmt = self::pdo()->prepare($sql);
         $stmt->execute($params);
 
@@ -621,197 +525,54 @@ final class Product
         ];
     }
 
-    // --- Oneri (Suggestion) ---
-
     public static function suggestions(string $term, int $limit = 12): array
     {
         $term = trim($term);
-        if (mb_strlen($term, 'UTF-8') < 2) {
+        $key = ProductSearch::compact($term);
+        if ($limit < 1 || mb_strlen($key, 'UTF-8') < 2) {
             return [];
         }
 
-        $pdo = self::pdo();
-        $prefix = $term . '%';
-        $results = [];
-        $seen = [];
-        $isSqlSrv = self::isSqlSrv();
-
-        $productLimit = max(1, (int) floor($limit / 3));
-        $partCodeLimit = max(1, (int) floor($limit / 4));
-        $modelLimit = max(1, (int) floor($limit / 4));
-        $brandLimit = max(1, (int) floor(($limit - $productLimit - $partCodeLimit - $modelLimit) / 2));
-        $categoryLimit = max(1, $limit - $productLimit - $partCodeLimit - $modelLimit - $brandLimit);
-
-        // Urun aramasi
-        if ($isSqlSrv) {
-            $productSql = 'SELECT TOP(:limit) p.id, p.name, b.name AS brand
-                 FROM products p
-                 LEFT JOIN brands b ON b.id = p.brand_id
-                 WHERE LOWER(p.name) LIKE LOWER(:prefix)
-                 ORDER BY p.name ASC';
-        } else {
-            $productSql = 'SELECT p.id, p.name, b.name AS brand
-                 FROM products p
-                 LEFT JOIN brands b ON b.id = p.brand_id
-                 WHERE p.name LIKE :prefix
-                 ORDER BY p.name ASC
-                 LIMIT :limit';
+        // A single bounded query keeps suggestions in sync with the result page.
+        [$where, $params] = self::catalogWhere($term, null, [], false);
+        $sql = 'SELECT p.id, p.name, p.category_id, c.name AS category_name,
+                       b.name AS brand, m.name AS model, pc.code AS part_code'
+            . self::CATALOG_FROM . $where . ProductSearch::orderBy($term, $params) . ' LIMIT :limit';
+        $stmt = self::pdo()->prepare($sql);
+        foreach ($params as $name => $value) {
+            $stmt->bindValue(':' . $name, $value);
         }
-        $productStmt = $pdo->prepare($productSql);
-        $productStmt->bindValue(':prefix', $prefix);
-        $productStmt->bindValue(':limit', $productLimit, PDO::PARAM_INT);
-        $productStmt->execute();
-        foreach ($productStmt->fetchAll() as $row) {
-            $key = 'product:' . (int) $row['id'];
-            if (isset($seen[$key])) {
-                continue;
-            }
-            $seen[$key] = true;
-            $results[] = [
-                'type' => 'urun',
-                'title' => $row['name'],
-                'meta' => $row['brand'] ?: 'Marka yok',
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->execute();
+
+        $products = [];
+        $groups = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $part = trim((string) $row['part_code']);
+            $category = ProductSeo::categoryLabel((string) $row['category_name']);
+            $products[] = [
+                'type' => 'Ürün',
+                'title' => $part !== '' ? $part : $row['name'],
+                'meta' => trim($row['brand'] . ' ' . $row['model'] . ' ' . $category),
                 'url' => 'index.php?route=product&id=' . (int) $row['id'],
             ];
-        }
 
-        // Parca kodu aramasi
-        if ($isSqlSrv) {
-            $partCodeSql = 'SELECT TOP(:limit) p.id, p.name, b.name AS brand, pc.code AS part_code
-                 FROM products p
-                 JOIN part_codes pc ON pc.id = p.part_code_id
-                 LEFT JOIN brands b ON b.id = p.brand_id
-                 WHERE LOWER(pc.code) LIKE LOWER(:prefix)
-                 ORDER BY pc.code ASC';
-        } else {
-            $partCodeSql = 'SELECT p.id, p.name, b.name AS brand, pc.code AS part_code
-                 FROM products p
-                 JOIN part_codes pc ON pc.id = p.part_code_id
-                 LEFT JOIN brands b ON b.id = p.brand_id
-                 WHERE pc.code LIKE :prefix
-                 ORDER BY pc.code ASC
-                 LIMIT :limit';
-        }
-        $partCodeStmt = $pdo->prepare($partCodeSql);
-        $partCodeStmt->bindValue(':prefix', $prefix);
-        $partCodeStmt->bindValue(':limit', $partCodeLimit, PDO::PARAM_INT);
-        $partCodeStmt->execute();
-        foreach ($partCodeStmt->fetchAll() as $row) {
-            $partCode = (string) ($row['part_code'] ?? '');
-            if ($partCode === '') {
-                continue;
+            foreach (['model' => 'Model', 'brand' => 'Marka', 'category_name' => 'Kategori'] as $field => $type) {
+                $raw = trim((string) $row[$field]);
+                $label = $field === 'category_name' ? $category : $raw;
+                if (!str_starts_with(ProductSearch::compact($raw), $key)
+                    && !str_starts_with(ProductSearch::compact($label), $key)) {
+                    continue;
+                }
+                $url = $field === 'category_name'
+                    ? 'index.php?route=products&category=' . (int) $row['category_id']
+                    : 'index.php?route=products&q=' . rawurlencode($label);
+                $groups[$url] = ['type' => $type, 'title' => $label, 'meta' => '', 'url' => $url];
             }
-
-            $key = 'part_code:' . mb_strtolower($partCode, 'UTF-8');
-            if (isset($seen[$key])) {
-                continue;
-            }
-            $seen[$key] = true;
-
-            $meta = trim((string) ($row['name'] ?? ''));
-            $brand = trim((string) ($row['brand'] ?? ''));
-            if ($brand !== '') {
-                $meta .= ' - ' . $brand;
-            }
-
-            $results[] = [
-                'type' => 'parça kodu',
-                'title' => $partCode,
-                'meta' => $meta !== '' ? $meta : 'Ürün',
-                'url' => 'index.php?route=product&id=' . (int) $row['id'],
-            ];
         }
-
-        // Model aramasi
-        if ($isSqlSrv) {
-            $modelSql = 'SELECT TOP(:limit) m.name, b.name AS brand
-                 FROM product_models m
-                 LEFT JOIN brands b ON b.id = m.brand_id
-                 WHERE LOWER(m.name) LIKE LOWER(:prefix)
-                 ORDER BY m.name ASC';
-        } else {
-            $modelSql = 'SELECT m.name, b.name AS brand
-                 FROM product_models m
-                 LEFT JOIN brands b ON b.id = m.brand_id
-                 WHERE m.name LIKE :prefix
-                 ORDER BY m.name ASC
-                 LIMIT :limit';
-        }
-        $modelStmt = $pdo->prepare($modelSql);
-        $modelStmt->bindValue(':prefix', $prefix);
-        $modelStmt->bindValue(':limit', $modelLimit, PDO::PARAM_INT);
-        $modelStmt->execute();
-        foreach ($modelStmt->fetchAll() as $row) {
-            $model = trim((string) ($row['name'] ?? ''));
-            if ($model === '') {
-                continue;
-            }
-
-            $key = 'model:' . mb_strtolower($model, 'UTF-8');
-            if (isset($seen[$key])) {
-                continue;
-            }
-            $seen[$key] = true;
-
-            $brand = trim((string) ($row['brand'] ?? ''));
-            $results[] = [
-                'type' => 'model',
-                'title' => $model,
-                'meta' => $brand !== '' ? $brand : 'Model',
-                'url' => 'index.php?route=products&q=' . rawurlencode($model),
-            ];
-        }
-
-        // Marka aramasi
-        if ($isSqlSrv) {
-            $brandSql = 'SELECT TOP(:limit) b.name FROM brands b WHERE LOWER(b.name) LIKE LOWER(:prefix) ORDER BY b.name ASC';
-        } else {
-            $brandSql = 'SELECT b.name FROM brands b WHERE b.name LIKE :prefix ORDER BY b.name ASC LIMIT :limit';
-        }
-        $brandStmt = $pdo->prepare($brandSql);
-        $brandStmt->bindValue(':prefix', $prefix);
-        $brandStmt->bindValue(':limit', $brandLimit, PDO::PARAM_INT);
-        $brandStmt->execute();
-        foreach ($brandStmt->fetchAll() as $row) {
-            $brand = (string) $row['name'];
-            $key = 'brand:' . mb_strtolower($brand, 'UTF-8');
-            if (isset($seen[$key])) {
-                continue;
-            }
-            $seen[$key] = true;
-            $results[] = [
-                'type' => 'marka',
-                'title' => $brand,
-                'meta' => 'Marka',
-                'url' => 'index.php?route=products&q=' . rawurlencode($brand),
-            ];
-        }
-
-        // Kategori aramasi
-        if ($isSqlSrv) {
-            $categorySql = 'SELECT TOP(:limit) c.id, c.name FROM categories c WHERE LOWER(c.name) LIKE LOWER(:prefix) ORDER BY c.name ASC';
-        } else {
-            $categorySql = 'SELECT c.id, c.name FROM categories c WHERE c.name LIKE :prefix ORDER BY c.name ASC LIMIT :limit';
-        }
-        $categoryStmt = $pdo->prepare($categorySql);
-        $categoryStmt->bindValue(':prefix', $prefix);
-        $categoryStmt->bindValue(':limit', $categoryLimit, PDO::PARAM_INT);
-        $categoryStmt->execute();
-        foreach ($categoryStmt->fetchAll() as $row) {
-            $key = 'category:' . (int) $row['id'];
-            if (isset($seen[$key])) {
-                continue;
-            }
-            $seen[$key] = true;
-            $results[] = [
-                'type' => 'kategori',
-                'title' => $row['name'],
-                'meta' => 'Kategori',
-                'url' => 'index.php?route=products&category=' . (int) $row['id'],
-            ];
-        }
-
-        return array_slice($results, 0, $limit);
+        // Keep the first product first, even if the query also names a model.
+        array_splice($products, 1, 0, array_slice(array_values($groups), 0, 3));
+        return array_slice($products, 0, $limit);
     }
 
     private static function technicalRows(int $productId): array

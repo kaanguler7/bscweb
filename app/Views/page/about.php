@@ -15,7 +15,7 @@
          <div class="col-lg-6">
             <div class="about-card">
                <h2><i class="fal fa-bullseye-arrow"></i> Doğru parçayı seçmek</h2>
-               <p>Siparişten önce televizyon modelini, kart üzerindeki parça kodunu ve ürün fotoğrafını karşılaştırın. Aynı kart ailesinde farklı sürümler bulunabilir; yalnızca benzer bir kod görerek uyumluluk varsaymayın.</p>
+               <p>Siparişten önce televizyon modelini, kart üzerindeki parça kodunu ve ürün fotoğrafını karşılaştırın. Aynı kart ailesinde farklı sürümler bulunabilir. Yalnızca benzer bir kod görerek uyumluluk varsaymayın.</p>
             </div>
          </div>
          <div class="col-lg-6">

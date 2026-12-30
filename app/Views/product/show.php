@@ -1,175 +1,136 @@
-﻿<?php use App\Models\Product; ?>
 <?php
-$image = $product['image_path'] ?: 'assets/img/product/home-one/product-1.jpg';
+use App\Models\Product;
+
+$image = trim((string) ($product['image_path'] ?? '')) ?: 'assets/img/product/home-one/product-1.jpg';
 $userId = \App\Core\UserAuth::id();
-$partCodeValue = trim((string) ($product['part_code'] ?? '-'));
+$partCodeValue = trim((string) ($product['part_code'] ?? ''));
 $displayNameValue = trim((string) ($displayName ?? $product['name'] ?? ''));
-$whatsappPhone = '905359714587';
-$seoCodes = isset($seoCodes) && is_array($seoCodes) ? $seoCodes : [];
-$isPurchasable = (int) ($product['stock'] ?? 0) > 0 && (float) ($product['price'] ?? 0) > 0;
-$technicalRows = array_values(array_filter(
-   Product::technicalDefinitions(),
-   static fn(array $definition): bool => trim((string) ($product['technical'][(string) $definition['code']] ?? '')) !== ''
-));
+$stock = (int) ($product['stock'] ?? 0);
+$price = (float) ($product['price'] ?? 0);
+$isPurchasable = $stock > 0 && $price > 0;
+$technicalRows = array_filter(
+   $product['technical_rows'] ?? [],
+   static fn(array $row): bool => trim((string) $row['value']) !== ''
+);
+$extraCodes = array_diff($seoCodes ?? [], [$partCodeValue, $product['model'] ?? '']);
+$partReference = $partCodeValue !== ''
+   ? trim(implode(' ', [$partCodeValue, $product['brand'] ?? '', $product['model'] ?? '']))
+   : $displayNameValue;
+if ($stock <= 0) {
+   $supportLabel = 'WhatsApp’tan tedarik sor';
+   $supportQuestion = 'Bu parça yeniden temin edilebilir mi?';
+} elseif ($price <= 0) {
+   $supportLabel = 'WhatsApp’tan fiyat sor';
+   $supportQuestion = 'Bu parçanın KDV dahil fiyatını öğrenebilir miyim?';
+} else {
+   $supportLabel = 'WhatsApp’tan uyum sor';
+   $supportQuestion = 'Bu parçanın televizyonuma uygunluğunu kontrol edebilir misiniz?';
+}
+$supportMessage = "Merhaba, {$partReference} için bilgi almak istiyorum. {$supportQuestion}\n{$canonicalUrl}";
+$supportUrl = 'https://wa.me/905359714587?text=' . rawurlencode($supportMessage);
 ?>
-<section class="shop-details-area pt-50 pb-50">
+<section class="shop-details-area">
    <div class="container">
-      <div class="row mb-4 g-4">
-         <div class="col-lg-5">
-            <div class="detail-image-wrap">
-               <?php if ((int) $product['stock'] <= 0): ?>
-                  <span class="out-of-stock-ribbon">Stokta Yok</span>
-               <?php endif; ?>
-               <img class="detail-image-zoom-target" src="<?= htmlspecialchars($image, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($displayNameValue, ENT_QUOTES, 'UTF-8') ?>" fetchpriority="high" decoding="async">
+      <div class="detail-overview">
+         <h1 class="detail-title"><?= htmlspecialchars($displayNameValue, ENT_QUOTES, 'UTF-8') ?></h1>
+         <a class="detail-image-wrap" href="<?= htmlspecialchars($image, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener" aria-label="Ürün fotoğrafını büyüt">
+            <img class="detail-image-zoom-target" src="<?= htmlspecialchars($image, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($displayNameValue, ENT_QUOTES, 'UTF-8') ?>" fetchpriority="high" decoding="async">
+            <span class="detail-image-hint"><i class="fas fa-search-plus" aria-hidden="true"></i> Büyüt</span>
+         </a>
+         <dialog class="detail-photo-modal" aria-label="Ürün fotoğrafı">
+            <div class="detail-photo-toolbar">
+               <button type="button" class="detail-photo-zoom" aria-pressed="false">Yakınlaştır</button>
+               <form method="dialog"><button type="submit" autofocus>Kapat</button></form>
             </div>
-         </div>
+            <div class="detail-photo-scroll" tabindex="0" role="region" aria-label="Fotoğraf ayrıntıları"></div>
+         </dialog>
 
-         <div class="col-lg-7">
-            <h1 class="detail-title"><?= htmlspecialchars($displayNameValue, ENT_QUOTES, 'UTF-8') ?></h1>
-
-            <div class="detail-info">
-               <p><strong>Marka:</strong> <?= htmlspecialchars((string) ($product['brand'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></p>
-               <p><strong>Model:</strong> <?= htmlspecialchars((string) ($product['model'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></p>
-               <p><strong>Parça Kodu:</strong> <code style="font-size:14px;background:#f1f5f9;padding:2px 8px;border-radius:4px;"><?= htmlspecialchars($partCodeValue, ENT_QUOTES, 'UTF-8') ?></code></p>
-               <p><strong>Kategori:</strong> <?= htmlspecialchars((string) ($product['category_name'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></p>
-               <p><strong>Stok:</strong>
-                  <?php if ((int) $product['stock'] > 0): ?>
-                     <span class="badge bg-success"><?= (int) $product['stock'] ?> adet</span>
-                  <?php else: ?>
-                     <span class="badge bg-danger">Stokta yok</span>
-                  <?php endif; ?>
-               </p>
-               <?php if ($seoCodes !== []): ?>
-                  <div class="detail-seo-codes-wrap">
-                     <strong>Parça ve Model Kodları:</strong>
-                     <div class="detail-seo-codes">
-                        <?php foreach (array_slice($seoCodes, 0, 12) as $code): ?>
-                           <span class="detail-seo-code"><?= htmlspecialchars((string) $code, ENT_QUOTES, 'UTF-8') ?></span>
-                        <?php endforeach; ?>
-                     </div>
-                  </div>
+         <div class="detail-summary">
+            <div class="detail-offer">
+               <div class="detail-price"><?= $price > 0 ? Product::priceWithKdvFormatted($price) : 'Fiyat sor' ?></div>
+               <?php if ($stock > 0): ?>
+                  <span class="detail-stock">Stokta <?= $stock ?> adet</span>
+               <?php else: ?>
+                  <span class="detail-stock is-empty">Stokta yok</span>
                <?php endif; ?>
             </div>
-
-            <hr class="detail-divider">
-
-            <?php if ((float) ($product['price'] ?? 0) > 0): ?>
-               <div class="detail-price"><?= Product::priceWithKdvFormatted((float) $product['price']) ?></div>
-               <div class="detail-kdv-note">
-                  <?= Product::priceFormatted((float) $product['price']) ?> + KDV (<?= Product::kdvFormatted((float) $product['price']) ?>)
-               </div>
-            <?php else: ?>
-               <div class="detail-price">Fiyat için iletişime geçin</div>
-               <div class="detail-kdv-note">Bu ürün, geçerli fiyat girilene kadar internetten siparişe kapalıdır.</div>
+            <?php if ($price > 0): ?>
+               <div class="detail-kdv-note">KDV dahil (<?= Product::priceFormatted($price) ?> + <?= Product::kdvFormatted($price) ?> KDV)</div>
             <?php endif; ?>
 
-            <?php if ($isPurchasable): ?>
-               <?php if ($userId !== null): ?>
-                  <form method="post" action="index.php?route=cart/add">
+            <div class="detail-actions">
+               <?php if ($isPurchasable): ?>
+                  <form class="detail-cart" method="post" action="index.php?route=cart/add">
                      <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                      <input type="hidden" name="product_id" value="<?= (int) $product['id'] ?>">
-                     <div class="d-flex align-items-center gap-3">
-                        <input type="number" class="form-control" min="1" max="<?= (int) $product['stock'] ?>" name="quantity" value="1" style="width:90px;">
-                        <button class="tp-btn" type="submit" style="padding:12px 32px;font-size:15px;">Sepete Ekle</button>
-                     </div>
+                     <input type="number" class="form-control" name="quantity" aria-label="Adet" min="1" max="<?= $stock ?>" value="1" required>
+                     <button class="tp-btn" type="submit">Sepete Ekle</button>
                   </form>
-               <?php else: ?>
-                  <form
-                     method="get"
-                     action="index.php"
-                     class="js-guest-cart-choice-form"
-                     data-whatsapp-phone="<?= htmlspecialchars($whatsappPhone, ENT_QUOTES, 'UTF-8') ?>"
-                     data-product-name="<?= htmlspecialchars($displayNameValue, ENT_QUOTES, 'UTF-8') ?>"
-                     data-part-code="<?= htmlspecialchars($partCodeValue, ENT_QUOTES, 'UTF-8') ?>"
-                     data-product-url="index.php?route=product&id=<?= (int) $product['id'] ?>"
-                  >
-                     <input type="hidden" name="route" value="auth/login">
-                     <input type="hidden" name="next" value="cart">
-                     <input type="hidden" name="add_product" value="<?= (int) $product['id'] ?>">
-                     <div class="d-flex align-items-center gap-3">
-                        <input type="number" class="form-control" min="1" max="<?= (int) $product['stock'] ?>" name="quantity" value="1" style="width:90px;">
-                        <button class="tp-btn" type="submit" style="padding:12px 32px;font-size:15px;">Sepete Ekle</button>
-                     </div>
-                  </form>
-
-                  <div id="guest-cart-choice-modal" class="guest-cart-choice-modal" hidden>
-                     <div class="guest-cart-choice-card" role="dialog" aria-modal="true" aria-labelledby="guest-cart-choice-title">
-                        <button type="button" class="guest-cart-choice-close" data-guest-action="close" aria-label="Kapat">×</button>
-                        <h2 id="guest-cart-choice-title" class="guest-cart-choice-title">Nasıl devam etmek istersiniz?</h2>
-                        <p class="guest-cart-choice-text">Bu ürünü almak için üye girişi yapabilir veya WhatsApp üzerinden ürün bilgisiyle talep gönderebilirsiniz.</p>
-                        <div class="guest-cart-choice-actions">
-                           <a href="index.php?route=auth/login&next=cart&add_product=<?= (int) $product['id'] ?>&quantity=1" class="btn btn-dark" data-guest-action="login">Üye Girişi Yap ve Satın Al</a>
-                           <a href="https://wa.me/<?= htmlspecialchars($whatsappPhone, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="btn btn-success" data-guest-action="whatsapp">WhatsApp'tan Yaz</a>
-                        </div>
-                        <button type="button" class="btn btn-outline-secondary btn-sm mt-2" data-guest-action="close">Vazgeç</button>
-                     </div>
-                  </div>
                <?php endif; ?>
-            <?php elseif ((int) ($product['stock'] ?? 0) > 0): ?>
-               <a class="btn btn-success mt-3" href="https://wa.me/<?= htmlspecialchars($whatsappPhone, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">Fiyat bilgisi için WhatsApp</a>
-            <?php endif; ?>
-
-            <div class="mt-3">
+               <a class="detail-support" data-product="<?= (int) $product['id'] ?>" href="<?= htmlspecialchars($supportUrl, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">
+                  <i class="fab fa-whatsapp" aria-hidden="true"></i><?= $supportLabel ?>
+               </a>
                <?php if ($userId !== null): ?>
-                  <?php $isFavorite = \App\Models\Wishlist::exists($userId, (int) $product['id']); ?>
                   <form method="post" action="index.php?route=wishlist/toggle" class="js-wishlist-toggle" data-product-id="<?= (int) $product['id'] ?>">
                      <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                      <input type="hidden" name="product_id" value="<?= (int) $product['id'] ?>">
-                     <input type="hidden" name="return_to" value="index.php?route=product&id=<?= (int) $product['id'] ?>">
+                     <input type="hidden" name="return_to" value="index.php?route=product&amp;id=<?= (int) $product['id'] ?>">
                      <button class="detail-fav-btn" type="submit" aria-label="Favori">
-                        <i class="js-wishlist-icon <?= !empty($isFavorite) ? 'fas' : 'far' ?> fa-heart"></i>
+                        <i class="js-wishlist-icon <?= !empty($isFavorite) ? 'fas' : 'far' ?> fa-heart" aria-hidden="true"></i>
                      </button>
                   </form>
                <?php else: ?>
-                  <a class="detail-fav-btn" href="index.php?route=auth/login" aria-label="Favori">
-                     <i class="far fa-heart"></i>
+                  <a class="detail-fav-btn" href="index.php?route=auth/login" aria-label="Favorilere eklemek için giriş yap">
+                     <i class="far fa-heart" aria-hidden="true"></i>
                   </a>
                <?php endif; ?>
             </div>
+
+            <?php require __DIR__ . '/../layouts/terms.php'; ?>
+            <dl class="detail-info">
+               <?php if ($partCodeValue !== ''): ?>
+                  <dt>Parça kodu</dt><dd><code><?= htmlspecialchars($partCodeValue, ENT_QUOTES, 'UTF-8') ?></code></dd>
+               <?php endif; ?>
+               <?php if (!empty($product['brand'])): ?>
+                  <dt>Marka</dt><dd><?= htmlspecialchars((string) $product['brand'], ENT_QUOTES, 'UTF-8') ?></dd>
+               <?php endif; ?>
+               <?php if (!empty($product['model'])): ?>
+                  <dt>Model</dt><dd><?= htmlspecialchars((string) $product['model'], ENT_QUOTES, 'UTF-8') ?></dd>
+               <?php endif; ?>
+               <?php if (!empty($product['category_id']) && !empty($product['category_name'])): ?>
+                  <dt>Kategori</dt><dd><a href="index.php?route=products&amp;category=<?= (int) $product['category_id'] ?>"><?= htmlspecialchars((string) $product['category_name'], ENT_QUOTES, 'UTF-8') ?></a></dd>
+               <?php endif; ?>
+               <?php if ($extraCodes !== []): ?>
+                  <dt>Diğer kodlar</dt>
+                  <dd><?= htmlspecialchars(implode(' · ', array_slice($extraCodes, 0, 12)), ENT_QUOTES, 'UTF-8') ?></dd>
+               <?php endif; ?>
+            </dl>
          </div>
       </div>
 
-      <div class="spec-wrap">
-         <?php if (trim((string) ($product['description'] ?? '')) !== ''): ?>
-            <section class="mb-4" aria-labelledby="product-description-heading">
-               <h2 id="product-description-heading">Ürün Açıklaması</h2>
-               <p><?= nl2br(htmlspecialchars((string) $product['description'], ENT_QUOTES, 'UTF-8')) ?></p>
-            </section>
-         <?php endif; ?>
-         <?php if ($technicalRows !== []): ?>
-         <div class="row g-3">
-            <div class="col-lg-8">
+      <?php if (trim((string) ($product['description'] ?? '')) !== '' || $technicalRows !== []): ?>
+         <div class="spec-wrap">
+            <?php if (trim((string) ($product['description'] ?? '')) !== ''): ?>
+               <section aria-labelledby="product-description-heading">
+                  <h2 id="product-description-heading">Ürün açıklaması</h2>
+                  <p><?= nl2br(htmlspecialchars((string) $product['description'], ENT_QUOTES, 'UTF-8')) ?></p>
+               </section>
+            <?php endif; ?>
+            <?php if ($technicalRows !== []): ?>
                <table class="spec-table">
-                  <thead>
-                     <tr>
-                        <th colspan="2">Ürün Bilgisi</th>
-                     </tr>
-                  </thead>
+                  <caption>Ürün bilgisi</caption>
                   <tbody>
-                     <?php foreach ($technicalRows as $definition): ?>
-                        <?php $code = (string) $definition['code']; ?>
-                        <?php $value = trim((string) ($product['technical'][$code] ?? '')); ?>
-                        <?php if ($value === '') { continue; } ?>
+                     <?php foreach ($technicalRows as $row): ?>
                         <tr>
-                           <th><?= htmlspecialchars((string) $definition['label'], ENT_QUOTES, 'UTF-8') ?></th>
-                           <td><?= htmlspecialchars($value, ENT_QUOTES, 'UTF-8') ?></td>
+                           <th scope="row"><?= htmlspecialchars((string) $row['label'], ENT_QUOTES, 'UTF-8') ?></th>
+                           <td><?= htmlspecialchars((string) $row['value'], ENT_QUOTES, 'UTF-8') ?></td>
                         </tr>
                      <?php endforeach; ?>
                   </tbody>
                </table>
-            </div>
-            <?php if (trim((string) ($product['technical']['supplier_code'] ?? '')) !== ''): ?>
-            <div class="col-lg-4">
-               <div class="spec-side">
-                  <h2 class="mb-3">Ürün Filtreleri</h2>
-                  <p style="font-size:14px;"><strong>Tedarikçi Ürün Kodu:</strong><br>
-                     <?= htmlspecialchars((string) ($product['technical']['supplier_code'] ?? '-'), ENT_QUOTES, 'UTF-8') ?>
-                  </p>
-               </div>
-            </div>
             <?php endif; ?>
          </div>
-         <?php endif; ?>
-      </div>
+      <?php endif; ?>
+      <?php require __DIR__ . '/related.php'; ?>
    </div>
 </section>

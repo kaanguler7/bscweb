@@ -12,6 +12,7 @@ $isEditing = $editingProduct !== null;
          </div>
       </div>
 
+      <?php require __DIR__ . '/metrics.php'; ?>
       <div class="row g-4">
          <div class="col-xl-8">
             <div class="card mb-30">
@@ -66,7 +67,7 @@ $isEditing = $editingProduct !== null;
                            </select>
                         </div>
                         <div class="col-md-3">
-                           <label class="form-label">Fiyat (TL)</label>
+                           <label class="form-label">KDV hariç fiyat (TL)</label>
                            <input class="form-control" type="number" step="0.01" min="0.01" name="price" id="price-input" required value="<?= htmlspecialchars((string) ($editingProduct['price'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                         </div>
                         <div class="col-md-3">
@@ -75,7 +76,7 @@ $isEditing = $editingProduct !== null;
                         </div>
 
                         <div class="col-md-6" id="kdv-preview-wrap" style="display:none;">
-                           <label class="form-label">KDV Onizleme (%20)</label>
+                           <label class="form-label">KDV önizleme (%20)</label>
                            <div class="p-2 bg-light border rounded" style="font-size:14px;">
                               <span id="kdv-base">0,00 TL</span> +
                               <span id="kdv-amount" class="text-primary">0,00 TL</span> KDV =
@@ -254,13 +255,14 @@ $isEditing = $editingProduct !== null;
                <div class="card-body">
                   <h5 class="mb-10">Bugünkü tahmini tekil ziyaretçi</h5>
                   <h3><?= (int) $todayVisitors ?> kişi</h3>
-                  <small>Türkiye saatine göre; bilinen botlar ve yönetici ziyaretleri hariç.</small>
+                  <small>Türkiye saatine göre hesaplanır. Bilinen botlar ve yönetici ziyaretleri hariçtir.</small>
                </div>
             </div>
             <div class="card mb-30">
                <div class="card-body">
-                  <h5 class="mb-10">Bugünkü Sipariş</h5>
-                  <h3><?= (int) $todayOrders ?> sipariş</h3>
+                  <h5 class="mb-10">Bugün ödemesi onaylanan</h5>
+                  <h3><?= (int) $todayPaid ?> sipariş</h3>
+                  <small>Bugün açılan toplam sipariş sayısı <?= (int) $todayOrders ?>. Ödeme onay tarihi farklı olabilir.</small>
                </div>
             </div>
 
@@ -353,7 +355,7 @@ $isEditing = $editingProduct !== null;
                                  <?= (int) $item['quantity'] ?>x <?= htmlspecialchars($item['product_name'], ENT_QUOTES, 'UTF-8') ?>
                               </div>
                            <?php endforeach; ?>
-                           <div class="mt-1"><strong><?= Product::priceFormatted((float) $order['total']) ?></strong></div>
+                           <div class="mt-1"><strong><?= Product::priceWithKdvFormatted((float) $order['total']) ?></strong></div>
                         </div>
                      <?php endforeach; ?>
                   <?php endif; ?>

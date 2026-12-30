@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Core\App;
 use App\Core\Database;
+use App\Support\OrderDelivery;
 use PDO;
 use RuntimeException;
 use Throwable;
@@ -12,8 +13,17 @@ final class Order
 {
     private static bool $columnsEnsured = false;
 
-    public static function create(string $customerName, ?string $customerEmail, ?int $userId, array $items, float $total): int
-    {
+    public static function create(
+        #[\SensitiveParameter] string $customerName,
+        #[\SensitiveParameter] ?string $customerEmail,
+        ?int $userId,
+        array $items,
+        float $total,
+        #[\SensitiveParameter] ?OrderDelivery $delivery = null
+    ): int {
+        if ($delivery !== null && ($delivery->errors || !$userId || $userId < 1)) {
+            throw new RuntimeException('Teslimat bilgilerini ve üyelik oturumunuzu kontrol edin.');
+        }
         self::ensureColumns();
 
         $pdo = Database::connection(App::config());
@@ -21,14 +31,16 @@ final class Order
 
         try {
             $stmt = $pdo->prepare(
-                'INSERT INTO orders (customer_name, customer_email, user_id, total, status, created_at)
-                 VALUES (:customer_name, :customer_email, :user_id, :total, :status, CURRENT_TIMESTAMP)'
+                'INSERT INTO orders (customer_name, customer_email, user_id, total, status, created_at, delivery_phone, delivery_address)
+                 VALUES (:customer_name, :customer_email, :user_id, :total, :status, CURRENT_TIMESTAMP, :delivery_phone, :delivery_address)'
             );
             $stmt->bindValue(':customer_name', $customerName);
             $stmt->bindValue(':customer_email', $customerEmail, $customerEmail === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
             $stmt->bindValue(':user_id', $userId, $userId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
             $stmt->bindValue(':total', $total);
             $stmt->bindValue(':status', 'pending_payment');
+            $stmt->bindValue(':delivery_phone', $delivery?->phone, $delivery === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+            $stmt->bindValue(':delivery_address', $delivery?->address, $delivery === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
             $stmt->execute();
 
             $orderId = (int) $pdo->lastInsertId();
@@ -56,6 +68,20 @@ final class Order
         }
     }
 
+    public static function paymentForUser(int $id, int $userId): ?array
+    {
+        if ($id < 1 || $userId < 1) {
+            return null;
+        }
+        self::ensureColumns();
+        $stmt = Database::connection(App::config())->prepare(
+            'SELECT id, user_id, customer_name, total, status, payment_note, delivery_phone, delivery_address
+             FROM orders WHERE id = :id AND user_id = :user_id LIMIT 1'
+        );
+        $stmt->execute(['id' => $id, 'user_id' => $userId]);
+        return $stmt->fetch() ?: null;
+    }
+
     public static function findWithItems(int $id): ?array
     {
         self::ensureColumns();
@@ -81,20 +107,11 @@ final class Order
         return $order;
     }
 
-    public static function markPaymentNotified(int $orderId, string $customerName, ?string $proofPath, ?string $note): void
+    public static function markPaymentNotified(int $orderId, int $userId, string $customerName, ?string $proofPath, ?string $note): void
     {
         self::ensureColumns();
 
         $pdo = Database::connection(App::config());
-        $order = self::findWithItems($orderId);
-        if ($order === null) {
-            throw new RuntimeException('Siparis bulunamadi.');
-        }
-
-        if ((string) $order['status'] === 'paid') {
-            throw new RuntimeException('Bu siparis zaten odenmis olarak onayli.');
-        }
-
         $note = trim((string) $note);
         if ($note === '') {
             $note = null;
@@ -106,14 +123,20 @@ final class Order
                     payment_note = :payment_note,
                     payment_notified_at = ' . self::nowExpression() . ',
                     status = :status
-                WHERE id = :id';
+                WHERE id = :id AND user_id = :user_id AND status IN (:pending, :rejected)';
         $stmt = $pdo->prepare($sql);
         $stmt->bindValue(':id', $orderId, PDO::PARAM_INT);
+        $stmt->bindValue(':user_id', $userId, PDO::PARAM_INT);
+        $stmt->bindValue(':pending', 'pending_payment');
+        $stmt->bindValue(':rejected', 'payment_rejected');
         $stmt->bindValue(':customer_name', $customerName);
         $stmt->bindValue(':payment_proof_path', $proofPath, $proofPath === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         $stmt->bindValue(':payment_note', $note, $note === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         $stmt->bindValue(':status', 'payment_notified');
         $stmt->execute();
+        if ($stmt->rowCount() !== 1) {
+            throw new RuntimeException('Ödeme bildirimi kaydedilemedi. Siparişinizin durumunu kontrol edin.');
+        }
     }
 
     public static function approvePayment(int $orderId): void
@@ -137,6 +160,17 @@ final class Order
                 throw new RuntimeException('Bu siparisin odeme durumu onaylanamaz.');
             }
 
+            // Claim this approval inside the same transaction as the stock changes.
+            // A simultaneous approval must not decrement stock a second time.
+            $update = $pdo->prepare(
+                'UPDATE orders SET status = :paid, paid_at = ' . self::nowExpression() . '
+                 WHERE id = :id AND status = :previous'
+            );
+            $update->execute(['paid' => 'paid', 'id' => $orderId, 'previous' => $status]);
+            if ($update->rowCount() !== 1) {
+                throw new RuntimeException('Sipariş durumu değişti. Lütfen siparişi yeniden kontrol edin.');
+            }
+
             $stockStmt = $pdo->prepare(
                 'UPDATE products
                  SET stock = stock - :quantity,
@@ -156,16 +190,6 @@ final class Order
                     throw new RuntimeException('Stok yetersiz oldugu icin odeme onaylanamadi.');
                 }
             }
-
-            $update = $pdo->prepare(
-                'UPDATE orders
-                 SET status = :status, paid_at = ' . self::nowExpression() . '
-                 WHERE id = :id'
-            );
-            $update->execute([
-                'status' => 'paid',
-                'id' => $orderId,
-            ]);
 
             $pdo->commit();
         } catch (Throwable $e) {
@@ -195,8 +219,9 @@ final class Order
         $stmt = $pdo->prepare(
             'UPDATE orders
              SET status = :status, payment_note = :payment_note
-             WHERE id = :id'
+             WHERE id = :id AND status = :previous'
         );
+        $stmt->bindValue(':previous', $order['status']);
         $stmt->bindValue(':id', $orderId, PDO::PARAM_INT);
         $stmt->bindValue(':status', 'payment_rejected');
         $stmt->bindValue(':payment_note', $note, $note === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
@@ -290,6 +315,14 @@ final class Order
         return (int) $pdo->query('SELECT COUNT(*) FROM orders WHERE DATE(created_at) = CURDATE()')->fetchColumn();
     }
 
+    public static function countPaidToday(): int
+    {
+        self::ensureColumns();
+        return (int) Database::connection(App::config())->query(
+            "SELECT COUNT(*) FROM orders WHERE status = 'paid' AND paid_at >= CURDATE() AND paid_at < CURDATE() + INTERVAL 1 DAY"
+        )->fetchColumn();
+    }
+
     private static function nowExpression(): string
     {
         return 'CURRENT_TIMESTAMP';
@@ -301,7 +334,8 @@ final class Order
 
         $pdo = Database::connection(App::config());
         $stmt = $pdo->prepare(
-            'SELECT id, customer_name, customer_email, total, status, payment_notified_at, paid_at, created_at
+            'SELECT id, customer_name, customer_email, total, status, payment_notified_at, paid_at, created_at,
+                    delivery_phone, delivery_address
              FROM orders
              WHERE user_id = :user_id
              ORDER BY id DESC
@@ -432,6 +466,8 @@ final class Order
                 o.id AS order_id,
                 o.customer_name,
                 o.customer_email,
+                o.delivery_phone,
+                o.delivery_address,
                 o.status,
                 o.total AS order_total,
                 o.created_at AS order_created_at,

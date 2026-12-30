@@ -6,7 +6,9 @@ use App\Core\Controller;
 use App\Core\UserAuth;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\RelatedProducts;
 use App\Models\Wishlist;
+use App\Models\ShopMetrics;
 use App\Support\ProductCode;
 use App\Support\ProductSeo;
 
@@ -14,44 +16,58 @@ final class ProductController extends Controller
 {
     public function index(): void
     {
-        $query = $_GET['q'] ?? null;
-        $category = isset($_GET['category']) && $_GET['category'] !== '' ? (int) $_GET['category'] : null;
+        $query = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : null;
+        $category = null;
+        if (isset($_GET['category']) && $_GET['category'] !== '') {
+            $category = self::positiveInt($_GET['category']);
+            if ($category === null) {
+                $this->notFound();
+                return;
+            }
+        }
         $selectedBrands = $_GET['brands'] ?? [];
         if (!is_array($selectedBrands)) {
             $selectedBrands = [$selectedBrands];
         }
-        $selectedBrands = array_values(array_filter(array_map(static fn($v): string => trim((string) $v), $selectedBrands), static fn(string $v): bool => $v !== ''));
-
-        $inStockOnly = isset($_GET['in_stock']) && (string) $_GET['in_stock'] === '1';
-        $page = max(1, (int) ($_GET['page'] ?? 1));
-        $brandFacets = Product::brandFacets($category, $query);
+        $selectedBrands = array_filter($selectedBrands, 'is_string');
+        $selectedBrands = array_values(array_filter(array_map('trim', $selectedBrands), static fn(string $v): bool => $v !== ''));
+        $inStockOnly = ($_GET['in_stock'] ?? '') === '1';
+        $page = self::positiveInt($_GET['page'] ?? 1);
         $categoryBreadcrumb = $category !== null ? Category::breadcrumb($category) : [];
-        $paginated = Product::filterPaginated($query, $category, $selectedBrands, $inStockOnly, $page, 15);
+        if ($page === null || ($category !== null && !$categoryBreadcrumb)) {
+            $this->notFound();
+            return;
+        }
+        $paginated = Product::filterPaginated($query, $category, $selectedBrands, $inStockOnly, $page, $category === null ? 15 : 24);
+        if ($page > $paginated['totalPages']) {
+            $this->notFound();
+            return;
+        }
+
+        $brandFacets = Product::brandFacets($category, $query, $inStockOnly);
         $userId = UserAuth::id();
-        $categoryName = $categoryBreadcrumb !== []
-            ? trim((string) $categoryBreadcrumb[count($categoryBreadcrumb) - 1]['name'])
-            : '';
-        $listingHeading = $categoryName !== '' ? $categoryName : 'TV Yedek Parçaları';
-        $categoryIntro = $categoryName !== ''
-            ? $categoryName . ' kategorisindeki TV yedek parçalarını marka, model ve parça koduna göre inceleyin.'
-            : 'TV yedek parçalarını marka, model ve parça koduna göre inceleyin.';
-        $pageTitle = $categoryName !== ''
-            ? $categoryName . ' TV Yedek Parçaları | BSC Elektronik'
-            : 'TV Yedek Parçaları | BSC Elektronik';
+        $categoryName = $categoryBreadcrumb !== [] ? (string) end($categoryBreadcrumb)['name'] : '';
+        [$listingHeading, $categoryIntro] = ProductSeo::categoryPage($categoryName);
+        foreach ($categoryBreadcrumb as &$crumb) {
+            $crumb['name'] = ProductSeo::categoryLabel($crumb['name']);
+        }
+        unset($crumb);
+        $pageTitle = $listingHeading;
         $metaDescription = $categoryIntro;
 
         $qTrimmed = trim((string) $query);
         if ($qTrimmed !== '') {
-            $pageTitle = $qTrimmed . ' Arama Sonuçları | BSC Elektronik';
+            $pageTitle = $qTrimmed . ' Arama Sonuçları';
             $metaDescription = $qTrimmed . ' için bulunan TV yedek parçalarını inceleyin.';
             $listingHeading = 'Arama sonuçları: ' . $qTrimmed;
         }
 
         if ($page > 1) {
-            $pageTitle = str_replace(' | BSC Elektronik', ' - Sayfa ' . $page . ' | BSC Elektronik', $pageTitle);
+            $pageTitle .= ' - Sayfa ' . $page;
             $metaDescription .= ' Sayfa ' . $page . '.';
         }
 
+        $pageTitle .= ' | BSC Elektronik';
         $canonicalParams = [];
         if ($category !== null) {
             $canonicalParams['category'] = $category;
@@ -59,15 +75,18 @@ final class ProductController extends Controller
         if ($page > 1) {
             $canonicalParams['page'] = $page;
         }
-        $canonicalUrl = $this->buildAbsoluteUrl('products', $canonicalParams);
+        $canonicalUrl = $this->absoluteRouteUrl('products', $canonicalParams);
 
+        if ($qTrimmed !== '' && !$paginated['items'] && !$selectedBrands && !$inStockOnly && $category === null) {
+            ShopMetrics::record('no_results');
+        }
         $this->view('product/index', [
             'pageTitle' => $pageTitle,
             'listingHeading' => $listingHeading,
             'categoryIntro' => $categoryIntro,
             'products' => $paginated['items'],
             'pagination' => $paginated,
-            'categories' => Category::flatForSelect(),
+            'categories' => Category::flatForSelect(true),
             'query' => $query,
             'selectedCategory' => $category,
             'selectedBrands' => $selectedBrands,
@@ -77,7 +96,7 @@ final class ProductController extends Controller
             'favoriteIds' => $userId !== null ? Wishlist::productIdsForUser($userId) : [],
             'metaDescription' => $metaDescription,
             'canonicalUrl' => $canonicalUrl,
-            'metaRobots' => ($qTrimmed !== '' || $selectedBrands !== [] || $inStockOnly)
+            'metaRobots' => ($qTrimmed !== '' || $selectedBrands !== [] || $inStockOnly || !$paginated['items'])
                 ? 'noindex,follow'
                 : 'index,follow',
         ]);
@@ -85,25 +104,39 @@ final class ProductController extends Controller
 
     public function show(): void
     {
-        $id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
-        $product = Product::find($id);
+        $id = self::positiveInt($_GET['id'] ?? null);
+        $product = $id !== null ? Product::find($id) : null;
 
         if ($product === null) {
-            http_response_code(404);
-            echo 'Urun bulunamadi.';
+            $this->notFound();
             return;
         }
 
         $userId = UserAuth::id();
         $seoCodes = ProductSeo::codes($product);
         $displayName = ProductSeo::displayName($product);
-        $canonicalUrl = $this->buildAbsoluteUrl('product', ['id' => (int) $product['id']]);
+        $canonicalUrl = $this->absoluteRouteUrl('product', ['id' => (int) $product['id']]);
         $imagePath = trim((string) ($product['image_path'] ?? ''));
         if ($imagePath === '') {
             $imagePath = 'assets/img/product/home-one/product-1.jpg';
         }
         $ogImage = $this->buildAbsoluteAssetUrl($imagePath);
         $metaDescription = ProductSeo::metaDescription($product);
+        $product['description'] = ProductSeo::productDescription($product);
+        $product['category_name'] = ProductSeo::categoryLabel((string) ($product['category_name'] ?? ''));
+        $productTrail = [
+            ['name' => 'Ana Sayfa', 'url' => $this->applicationBaseUrl() . '/'],
+            ['name' => 'TV Yedek Parçaları', 'url' => $this->absoluteRouteUrl('products')],
+        ];
+        if (!empty($product['category_id'])) {
+            foreach (Category::breadcrumb((int) $product['category_id']) as $crumb) {
+                $productTrail[] = [
+                    'name' => ProductSeo::categoryLabel($crumb['name']),
+                    'url' => $this->absoluteRouteUrl('products', ['category' => $crumb['id']]),
+                ];
+            }
+        }
+        $productTrail[] = ['name' => $displayName];
         $metaKeywords = implode(', ', array_slice($seoCodes, 0, 14));
         $jsonLd = $this->buildProductJsonLd(
             $product,
@@ -114,11 +147,13 @@ final class ProductController extends Controller
             $displayName
         );
 
+        ShopMetrics::record('view_item', $id);
         $this->view('product/show', [
             'pageTitle' => ProductSeo::pageTitle($product),
             'product' => $product,
+            'productTrail' => $productTrail,
+            'relatedProducts' => RelatedProducts::forProduct($product),
             'displayName' => $displayName,
-            'categories' => Category::flatForSelect(),
             'isFavorite' => $userId !== null ? Wishlist::exists($userId, (int) $product['id']) : false,
             'seoCodes' => $seoCodes,
             'metaDescription' => $metaDescription,
@@ -144,9 +179,8 @@ final class ProductController extends Controller
     {
         $technical = isset($product['technical']) && is_array($product['technical']) ? $product['technical'] : [];
         $partNumber = trim((string) ($technical['part_number'] ?? ''));
-        $supplierCode = trim((string) ($technical['supplier_code'] ?? ''));
         $partCode = trim((string) ($product['part_code'] ?? ''));
-        $sku = ProductCode::firstIdentifier($partCode, $supplierCode);
+        $sku = ProductSeo::sku($product);
         $mpn = ProductCode::firstIdentifier($partNumber, $partCode);
         $availability = ((int) ($product['stock'] ?? 0) > 0)
             ? 'https://schema.org/InStock'
@@ -165,15 +199,19 @@ final class ProductController extends Controller
                 'name' => (string) ($product['brand'] ?? 'BSC Elektronik'),
             ],
             'sku' => $sku,
-            'mpn' => $mpn,
             'category' => (string) ($product['category_name'] ?? ''),
             'keywords' => implode(', ', array_slice($seoCodes, 0, 18)),
         ];
+
+        if ($mpn !== null) {
+            $data['mpn'] = $mpn;
+        }
 
         if ((float) ($product['price'] ?? 0) > 0) {
             $data['offers'] = [
                 '@type' => 'Offer',
                 'priceCurrency' => 'TRY',
+                'hasMerchantReturnPolicy' => \App\Support\StorePolicy::returns(),
                 'price' => $price,
                 'availability' => $availability,
                 'url' => $canonicalUrl,
@@ -191,17 +229,30 @@ final class ProductController extends Controller
         );
     }
 
-    /**
-     * @param array<string, scalar> $params
-     */
-    private function buildAbsoluteUrl(string $route, array $params = []): string
+    // This POST is protected by the same session CSRF check as cart actions.
+    public function whatsappClick(): void
     {
-        $query = ['route' => $route];
-        foreach ($params as $key => $value) {
-            $query[$key] = (string) $value;
+        $id = filter_var($_POST['product_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+        if ($id !== false) {
+            ShopMetrics::record('whatsapp_click', $id);
         }
+        http_response_code(204);
+    }
 
-        return $this->baseAppUrl() . '/index.php?' . http_build_query($query);
+    private static function positiveInt(mixed $value): ?int
+    {
+        if (!is_int($value) && !is_string($value)) {
+            return null;
+        }
+        $number = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        return $number === false ? null : $number;
+    }
+
+    private function notFound(): void
+    {
+        http_response_code(404);
+        echo '<!doctype html><html lang="tr"><meta charset="utf-8"><title>Sayfa bulunamadı</title>'
+            . '<h1>Sayfa bulunamadı</h1><a href="index.php?route=products">Ürünlere dön</a></html>';
     }
 
     private function buildAbsoluteAssetUrl(string $assetPath): string
@@ -210,25 +261,6 @@ final class ProductController extends Controller
             return $assetPath;
         }
 
-        return $this->baseAppUrl() . '/' . ltrim($assetPath, '/');
-    }
-
-    private function baseAppUrl(): string
-    {
-        $configured = trim((string) ($this->config['app_url'] ?? ''));
-        if ($configured !== '') {
-            return rtrim($configured, '/');
-        }
-
-        $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
-        $scheme = $isHttps ? 'https' : 'http';
-        $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
-        $scriptName = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? '/index.php'));
-        $basePath = trim(dirname($scriptName), '/');
-        if ($basePath === '.' || $basePath === '/') {
-            $basePath = '';
-        }
-
-        return $scheme . '://' . $host . ($basePath !== '' ? '/' . $basePath : '');
+        return $this->applicationBaseUrl() . '/' . ltrim($assetPath, '/');
     }
 }

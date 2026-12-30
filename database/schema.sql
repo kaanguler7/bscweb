@@ -92,6 +92,8 @@ CREATE TABLE IF NOT EXISTS orders (
   id INT PRIMARY KEY AUTO_INCREMENT,
   customer_name VARCHAR(160) NOT NULL,
   customer_email VARCHAR(190) NULL,
+  delivery_phone VARCHAR(16) NULL,
+  delivery_address VARCHAR(500) NULL,
   user_id INT NULL,
   total DECIMAL(10,2) NOT NULL,
   status VARCHAR(40) NOT NULL DEFAULT 'pending_payment',
@@ -139,3 +141,13 @@ CREATE TABLE IF NOT EXISTS admin_users (
   password_hash VARCHAR(255) NOT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+-- One anonymous daily count per event and product. Product 0 is for cart/search events.
+-- No foreign key: no-results and cart events are independent of any product.
+CREATE TABLE IF NOT EXISTS daily_shop_metrics (
+  metric_date DATE NOT NULL,
+  event_name ENUM('view_item', 'no_results', 'add_to_cart', 'whatsapp_click', 'begin_checkout') NOT NULL,
+  product_id INT UNSIGNED NOT NULL,
+  event_count BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (metric_date, event_name, product_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

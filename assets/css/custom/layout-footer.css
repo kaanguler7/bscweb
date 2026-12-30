@@ -6,7 +6,7 @@
    display: inline-flex;
    align-items: center;
    gap: 10px;
-   background: #25d366;
+   background: #076542;
    color: #fff;
    text-decoration: none;
    border-radius: 999px;
@@ -28,15 +28,17 @@
    line-height: 1;
 }
 
-@media (max-width: 576px) {
+.store-footer-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 24px; }
+.store-footer-links a { color: #f8fafc; display: inline-flex; min-height: 44px; align-items: center; }
+.store-footer-links a:hover { color: white; text-decoration: underline; }
+.storefront .scroll-top.open { bottom: 86px; right: 20px; }
+@media (max-width: 1199.98px) {
+   .storefront .scroll-top { display: none; }
    .whatsapp-support-float {
-      right: 12px;
-      bottom: 12px;
-      padding: 10px 13px;
-      font-size: 13px;
-   }
-
-   .whatsapp-support-float i {
-      font-size: 20px;
+      position: static;
+      display: flex;
+      margin: 14px auto;
+      width: fit-content;
+      box-shadow: none;
    }
 }

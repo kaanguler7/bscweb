@@ -22,7 +22,7 @@
                      <div class="card-body d-flex flex-column">
                         <h6 class="card-title"><?= htmlspecialchars((string) $product['name'], ENT_QUOTES, 'UTF-8') ?></h6>
                         <p class="text-muted mb-2"><?= htmlspecialchars((string) ($product['brand'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></p>
-                        <p class="mb-3"><strong><?= Product::priceWithKdvFormatted((float) $product['price']) ?></strong></p>
+                        <p class="mb-3"><strong><?= (float) $product['price'] > 0 ? Product::priceWithKdvFormatted((float) $product['price']) : 'Fiyat sor' ?></strong></p>
                         <div class="mt-auto d-flex gap-2">
                            <a class="btn btn-sm btn-primary" href="index.php?route=product&id=<?= (int) $product['id'] ?>">Ürüne Git</a>
                            <form method="post" action="index.php?route=wishlist/toggle" class="js-wishlist-toggle" data-product-id="<?= (int) $product['id'] ?>" data-remove-card="1">

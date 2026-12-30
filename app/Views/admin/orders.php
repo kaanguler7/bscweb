@@ -88,7 +88,7 @@
                               <th style="min-width:88px;">Sipariş No</th>
                               <th style="min-width:150px;">Tarih</th>
                               <th style="min-width:145px;">Durum</th>
-                              <th style="min-width:160px;">Müşteri</th>
+                              <th style="min-width:160px;">Müşteri ve teslimat</th>
                               <th style="min-width:190px;">E-posta</th>
                               <th style="min-width:220px;">Ürün</th>
                               <th style="min-width:140px;">Parça Kodu</th>
@@ -114,7 +114,18 @@
                                     <td>#<?= (int) ($row['order_id'] ?? 0) ?></td>
                                     <td><?= htmlspecialchars((string) ($row['order_created_at'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></td>
                                     <td><span class="badge <?= $badgeClass ?>"><?= htmlspecialchars($statusText, ENT_QUOTES, 'UTF-8') ?></span></td>
-                                    <td><?= htmlspecialchars((string) ($row['customer_name'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td>
+                                       <?= htmlspecialchars((string) ($row['customer_name'] ?? '-'), ENT_QUOTES, 'UTF-8') ?>
+                                       <?php if (!empty($row['delivery_address'])): ?>
+                                          <details>
+                                             <summary>Teslimat bilgileri</summary>
+                                             <div style="width:250px;white-space:normal;overflow-wrap:anywhere;">
+                                                <?= htmlspecialchars((string) $row['delivery_address'], ENT_QUOTES, 'UTF-8') ?><br>
+                                                <?= htmlspecialchars((string) ($row['delivery_phone'] ?? ''), ENT_QUOTES, 'UTF-8') ?>
+                                             </div>
+                                          </details>
+                                       <?php endif; ?>
+                                    </td>
                                     <td><?= htmlspecialchars((string) ($row['customer_email'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></td>
                                     <td><?= htmlspecialchars((string) ($row['product_name'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></td>
                                     <td><code><?= htmlspecialchars((string) ($row['part_code'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></code></td>

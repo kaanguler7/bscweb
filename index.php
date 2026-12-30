@@ -24,6 +24,9 @@ User::ensureSchema();
 PasswordResetToken::ensureSchema();
 
 $route = $_GET['route'] ?? 'home';
+if (is_string($route) && preg_match('~^(cart|account|admin|auth|wishlist)(/|$)~', $route)) {
+    header('Cache-Control: private, no-store');
+}
 $eligibleVisitorId = null;
 if (Visitor::shouldCountPageView(
     (string) $route,
@@ -55,6 +58,7 @@ $router->get('robots.txt', [\App\Controllers\SeoController::class, 'robots']);
 $router->get('search/suggest', [\App\Controllers\SearchController::class, 'suggest']);
 $router->get('about', [\App\Controllers\PageController::class, 'about']);
 $router->get('contact', [\App\Controllers\PageController::class, 'contact']);
+$router->post('contact/whatsapp-click', [\App\Controllers\ProductController::class, 'whatsappClick']);
 $router->get('cart', [\App\Controllers\CartController::class, 'index']);
 $router->post('cart/add', [\App\Controllers\CartController::class, 'add']);
 $router->post('cart/update', [\App\Controllers\CartController::class, 'update']);

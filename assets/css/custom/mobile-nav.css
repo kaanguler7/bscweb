@@ -38,3 +38,15 @@
    .bsc-mobile-account { display: block; margin-top: 8px; }
    .bsc-mobile-account button { width: 100%; border-top: 0; border-left: 0; border-right: 0; background: none; text-align: left; }
 }
+
+@media (max-width: 1199.98px) {
+   .bsc-mobile-nav { gap: 8px; }
+   .mobile-cart { display: inline-flex; align-items: center; min-height: 44px; margin-left: auto; padding-inline: 6px; font-weight: 600; color: #1e293b; }
+   .mobile-cart, .bsc-mobile-toggle { white-space: nowrap; }
+}
+@media (max-width: 375px) {
+   .bsc-mobile-nav { padding-inline: 10px; gap: 4px; }
+   .bsc-mobile-logo { width: 105px; }
+   .bsc-mobile-logo img { height: 86px; }
+   .bsc-mobile-toggle { padding-inline: 8px; }
+}

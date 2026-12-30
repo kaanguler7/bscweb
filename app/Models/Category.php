@@ -23,23 +23,30 @@ final class Category
         return $stmt->fetchAll();
     }
 
-    public static function tree(): array
+    public static function tree(bool $populatedOnly = false): array
     {
         $all = self::all();
         $childrenByParent = [];
 
         foreach ($all as $category) {
             $parentId = $category['parent_id'] === null ? null : (int) $category['parent_id'];
-            $childrenByParent[$parentId][] = $category;
+            $childrenByParent[$parentId ?? ''][] = $category;
         }
 
-        return self::buildTree($childrenByParent, null);
+        $populated = null;
+        if ($populatedOnly) {
+            $ids = Database::connection(App::config())
+                ->query('SELECT DISTINCT category_id FROM products WHERE category_id IS NOT NULL')
+                ->fetchAll(\PDO::FETCH_COLUMN);
+            $populated = array_fill_keys($ids, true);
+        }
+        return self::buildTree($childrenByParent, null, $populated);
     }
 
-    public static function flatForSelect(): array
+    public static function flatForSelect(bool $populatedOnly = false): array
     {
         $flat = [];
-        self::flattenTree(self::tree(), $flat);
+        self::flattenTree(self::tree($populatedOnly), $flat);
 
         return $flat;
     }
@@ -164,16 +171,20 @@ final class Category
         return $chain;
     }
 
-    private static function buildTree(array $childrenByParent, ?int $parentId): array
+    private static function buildTree(array $childrenByParent, ?int $parentId, ?array $populated): array
     {
         $tree = [];
-        foreach ($childrenByParent[$parentId] ?? [] as $category) {
+        foreach ($childrenByParent[$parentId ?? ''] ?? [] as $category) {
             $id = (int) $category['id'];
+            $children = self::buildTree($childrenByParent, $id, $populated);
+            if ($populated !== null && !isset($populated[$id]) && !$children) {
+                continue;
+            }
             $tree[] = [
                 'id' => $id,
                 'name' => $category['name'],
                 'parent_id' => $category['parent_id'] === null ? null : (int) $category['parent_id'],
-                'children' => self::buildTree($childrenByParent, $id),
+                'children' => $children,
             ];
         }
 

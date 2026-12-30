@@ -59,6 +59,8 @@ final class AdminController extends Controller
             'pendingPayments' => Order::pendingPaymentOrders(12),
             'todayVisitors' => Visitor::countToday(),
             'todayOrders' => Order::countToday(),
+            'todayPaid' => Order::countPaidToday(),
+            'shopMetrics' => \App\Models\ShopMetrics::recent(),
         ]);
     }
 
@@ -102,7 +104,9 @@ final class AdminController extends Controller
         try {
             $data = $this->validatedPayload();
 
-            if (Product::partCodeExists($data['part_code'], $id)) {
+            // Existing listings can legitimately share a code across TV models.
+            $codeChanged = strcasecmp(ProductCode::normalize($product['part_code']), $data['part_code']) !== 0;
+            if ($codeChanged && Product::partCodeExists($data['part_code'], $id)) {
                 throw new RuntimeException('Bu parça kodu başka bir ürüne ait.');
             }
 

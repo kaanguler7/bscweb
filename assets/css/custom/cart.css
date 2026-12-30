@@ -1,0 +1,166 @@
+.cart-area,
+.order-history {
+   color: #1e293b;
+   overflow-wrap: anywhere;
+   padding: 32px 0 60px;
+}
+
+:is(.cart-area, .order-history) :focus-visible {
+   outline: 3px solid #2563eb;
+   outline-offset: 3px;
+}
+
+:is(.cart-area, .order-history) .card {
+   overflow-wrap: anywhere;
+}
+
+:is(.cart-area, .order-history) .cart-lines {
+   color: inherit;
+   font-size: 16px;
+}
+
+:is(.cart-area, .order-history) p.small { font-size: 14px; }
+
+:is(.cart-area, .order-history) .btn,
+.cart-area .tp-btn {
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   gap: 8px;
+   min-height: 44px;
+   min-width: 44px;
+   border-radius: 8px;
+   font-weight: 600;
+   line-height: 1.3;
+}
+
+.cart-area .form-control {
+   min-width: 0;
+   min-height: 44px;
+   font-size: 16px;
+   border-color: #94a3b8;
+}
+
+.cart-area .cart-checkout {
+   display: grid;
+   grid-template-columns: minmax(0, 1fr);
+   gap: 14px;
+}
+
+.cart-area .cart-checkout [aria-invalid] { border-color: #b61336; }
+.cart-area .cart-checkout input, .cart-area .cart-checkout textarea { scroll-margin-top: 110px; }
+.order-delivery summary { padding: 10px 0; font-weight: 600; cursor: pointer; }
+.order-delivery p { font-size: 16px; }
+
+.cart-area .tp-btn {
+   background: #b61336;
+   color: #fff;
+   padding: 12px 20px;
+   font-size: 16px;
+}
+
+.cart-area .tp-btn:hover { background: #92102b; }
+.cart-area .cart-inquiry { color: #126343; border: 1px solid #25815e; }
+.cart-area .cart-inquiry:hover { color: #fff; background: #126343; }
+.cart-area .cart-inquiry i { font-size: 20px; }
+.cart-area #odeme { scroll-margin-top: 90px; }
+
+.cart-area .cart-iban {
+   display: block;
+   background: #fff5f5;
+   color: #a20e2d;
+   font: 700 1rem/1.5 Consolas, monospace;
+   padding: 6px 8px;
+   border-radius: 6px;
+   width: fit-content;
+   max-width: 100%;
+   user-select: all;
+}
+
+.cart-area .cart-quantity {
+   display: flex;
+   flex-wrap: wrap;
+   justify-content: flex-end;
+   gap: 8px;
+   min-width: 0;
+}
+
+.cart-area .cart-quantity input {
+   width: 70px;
+   padding: 6px;
+   text-align: center;
+}
+
+.cart-area .cart-lines a { text-decoration: underline; text-underline-offset: 3px; }
+.cart-area .cart-lines td { vertical-align: middle; }
+:is(.cart-area, .order-history) .cart-lines td:first-child { font-weight: 600; }
+
+@media (min-width: 992px) {
+   .cart-lines.table td { padding: 14px 8px; }
+   .cart-area .cart-quantity { min-width: 156px; justify-content: start; }
+}
+
+@media (max-width: 991.98px) {
+   .cart-area, .order-history { padding: 20px 0 32px; }
+
+   /* Keep the column headers available to assistive technology. */
+   .cart-lines thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+   }
+
+   .cart-lines.table,
+   .cart-lines.table tbody {
+      display: block;
+      border: 0;
+   }
+
+   .cart-lines tbody tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid #dbe3ed;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+   }
+
+   .cart-lines.table td {
+      border: 0;
+      padding: 0;
+      min-width: 0;
+   }
+
+   .cart-lines .cart-remove { grid-area: 1 / 2; }
+   .order-history .cart-lines td:first-child { grid-column: 1 / -1; }
+   .cart-lines td[data-label] {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: right;
+   }
+
+   .cart-lines td[data-label]::before {
+      content: attr(data-label);
+      content: attr(data-label) / "";
+      flex-shrink: 0;
+      font-size: 14px;
+      color: #475569;
+   }
+
+   .cart-lines td[data-label="Tutar"] {
+      border-top: 1px solid #dbe3ed;
+      padding-top: 8px;
+   }
+}
+
+@media (max-width: 575.98px) {
+   .cart-area .cart-inquiry, .cart-area .tp-btn { width: 100%; }
+}

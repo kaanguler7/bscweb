@@ -17,11 +17,9 @@
    };
 
    const updateWishlistCount = (count) => {
-      const navLink = document.getElementById('wishlist-nav-link');
-      if (!navLink) {
-         return;
-      }
-      navLink.textContent = `Favorilerim (${Number(count || 0)})`;
+      document.querySelectorAll('#wishlist-nav-link, #mobile-wishlist-nav-link').forEach((link) => {
+         link.textContent = 'Favorilerim (' + Number(count || 0) + ')';
+      });
    };
 
    document.addEventListener('submit', async (event) => {

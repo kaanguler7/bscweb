@@ -17,6 +17,9 @@ $pageCssMap = [
     'product' => 'product-show.css',
     'about' => 'page-about.css',
     'contact' => 'page-contact.css',
+    'cart' => 'cart.css',
+    'cart/checkout' => 'cart.css',
+    'account/orders' => 'cart.css',
 ];
 $pageCssFile = $pageCssMap[$currentRoute] ?? null;
 $metaDescription = isset($metaDescription) ? trim((string) $metaDescription) : '';
@@ -24,7 +27,7 @@ $metaKeywords = isset($metaKeywords) ? trim((string) $metaKeywords) : '';
 $canonicalUrl = isset($canonicalUrl) ? trim((string) $canonicalUrl) : '';
 $ogImage = isset($ogImage) ? trim((string) $ogImage) : '';
 $ogType = isset($ogType) ? trim((string) $ogType) : 'website';
-$privateRoutes = ['cart', 'wishlist'];
+$privateRoutes = ['cart', 'cart/checkout', 'wishlist'];
 $isPrivateRoute = in_array($currentRoute, $privateRoutes, true)
     || str_starts_with($currentRoute, 'auth/')
     || str_starts_with($currentRoute, 'account/');
@@ -39,6 +42,9 @@ $jsonLd = isset($jsonLd) ? trim((string) $jsonLd) : '';
    <meta charset="utf-8">
    <meta http-equiv="x-ua-compatible" content="ie=edge">
    <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></title>
+   <?php if (in_array($currentRoute, ['product', 'cart', 'cart/checkout'], true)): ?>
+      <meta name="support-token" content="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+   <?php endif; ?>
    <meta name="viewport" content="width=device-width, initial-scale=1">
    <?php if ($metaDescription !== ''): ?>
       <meta name="description" content="<?= htmlspecialchars($metaDescription, ENT_QUOTES, 'UTF-8') ?>">
@@ -65,21 +71,21 @@ $jsonLd = isset($jsonLd) ? trim((string) $jsonLd) : '';
    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700&display=swap">
    <link rel="stylesheet" href="assets/css/bootstrap.min.css">
-   <?php if ($currentRoute === 'home'): ?>
-      <link rel="stylesheet" href="assets/css/swiper-bundle.css">
-   <?php endif; ?>
    <link rel="stylesheet" href="assets/css/fontawesome.min.css">
    <link rel="stylesheet" href="assets/css/spacing.css">
    <link rel="stylesheet" href="assets/css/main.css">
-   <link rel="stylesheet" href="assets/css/custom/layout-header.css">
-   <link rel="stylesheet" href="assets/css/custom/mobile-nav.css">
-   <link rel="stylesheet" href="assets/css/custom/layout-footer.css">
+   <link rel="stylesheet" href="assets/css/custom/layout-header.css?v=20261230a">
+   <link rel="stylesheet" href="assets/css/custom/mobile-nav.css?v=20261230a">
+   <link rel="stylesheet" href="assets/css/custom/layout-footer.css?v=20261230a">
+   <?php if ($currentRoute === 'home'): ?>
+      <link rel="stylesheet" href="assets/css/custom/product-index.css?v=20261230a">
+   <?php endif; ?>
    <?php if ($pageCssFile !== null): ?>
-      <link rel="stylesheet" href="assets/css/custom/<?= htmlspecialchars($pageCssFile, ENT_QUOTES, 'UTF-8') ?>">
+      <link rel="stylesheet" href="assets/css/custom/<?= htmlspecialchars($pageCssFile, ENT_QUOTES, 'UTF-8') ?>?v=20261230a">
    <?php endif; ?>
 </head>
-<body>
-<button class="scroll-top scroll-to-target" data-target="html"><i class="fas fa-angle-up"></i></button>
+<body class="storefront">
+<button class="scroll-top scroll-to-target" data-target="html" aria-label="Sayfa başına dön"><i class="fas fa-angle-up"></i></button>
 <header>
    <div class="header-top space-bg">
       <div class="container">
@@ -94,20 +100,21 @@ $jsonLd = isset($jsonLd) ? trim((string) $jsonLd) : '';
    </div>
 
    <div class="bsc-mobile-nav">
-      <a class="bsc-mobile-logo" href="index.php?route=home" aria-label="BSC Elektronik ana sayfa">
+      <a class="bsc-mobile-logo" href="./" aria-label="BSC Elektronik ana sayfa">
          <img src="assets/img/logo/busebsc.png" alt="BSC Elektronik">
       </a>
+      <a class="mobile-cart" href="index.php?route=cart">Sepet (<?= $cartCount ?>)</a>
       <button class="bsc-mobile-toggle" type="button" aria-expanded="false" aria-controls="bsc-mobile-panel">
          Menü <span aria-hidden="true">☰</span>
       </button>
       <nav id="bsc-mobile-panel" class="bsc-mobile-panel" aria-label="Mobil ana menü" hidden>
          <ul>
-            <li><a href="index.php?route=home">Ana Sayfa</a></li>
+            <li><a href="./">Ana Sayfa</a></li>
             <li><a href="index.php?route=products">Ürünler</a></li>
             <li><a href="index.php?route=about">Hakkımızda</a></li>
             <li><a href="index.php?route=contact">İletişim</a></li>
-            <li><a href="index.php?route=cart">Sepet</a></li>
-            <li><a href="index.php?route=wishlist">Favorilerim (<?= (int) $wishlistCount ?>)</a></li>
+            <li><a href="index.php?route=cart">Sepet<?= $cartCount > 0 ? " ($cartCount)" : "" ?></a></li>
+            <li><a id="mobile-wishlist-nav-link" href="index.php?route=wishlist">Favorilerim (<?= (int) $wishlistCount ?>)</a></li>
             <?php if ($loggedUser !== null): ?>
                <li><a href="index.php?route=account/orders">Siparişlerim</a></li>
             <?php endif; ?>
@@ -130,12 +137,13 @@ $jsonLd = isset($jsonLd) ? trim((string) $jsonLd) : '';
    <div class="global-search-area">
       <div class="container">
          <div class="global-search-wrap">
-            <div class="global-search-input-wrap">
-               <input id="global-search-input" class="global-search-input" type="text" placeholder="Ürün, marka, parça kodu veya kategori ara" autocomplete="off">
-               <button id="global-search-btn" class="global-search-btn" type="button" aria-label="Ara">
+            <form action="index.php" method="get" class="global-search-input-wrap" role="search">
+               <input type="hidden" name="route" value="products">
+               <input id="global-search-input" class="global-search-input" type="search" name="q" aria-label="Kod, TV modeli veya marka ara" placeholder="Kod, TV modeli veya marka ara" value="<?= htmlspecialchars((string) ($query ?? ''), ENT_QUOTES, 'UTF-8') ?>" autocomplete="off">
+               <button id="global-search-btn" class="global-search-btn" type="submit" aria-label="Ara">
                   <i class="fal fa-search"></i>
                </button>
-            </div>
+            </form>
             <div id="global-search-results" class="global-search-results"></div>
          </div>
       </div>
@@ -144,7 +152,7 @@ $jsonLd = isset($jsonLd) ? trim((string) $jsonLd) : '';
    <div class="mainmenuarea d-none d-xl-block">
       <div class="container">
          <div class="header-nav-row">
-            <a class="header-logo-slot" href="index.php?route=home">
+            <a class="header-logo-slot" href="./">
                <img src="assets/img/logo/busebsc.png" alt="BSC Elektronik Logo">
             </a>
 
@@ -152,11 +160,11 @@ $jsonLd = isset($jsonLd) ? trim((string) $jsonLd) : '';
                <div class="main-menu">
                   <nav>
                      <ul>
-                        <li><a href="index.php?route=home">Ana Sayfa</a></li>
+                        <li><a href="./">Ana Sayfa</a></li>
                         <li><a href="index.php?route=products">Ürünler</a></li>
                         <li><a href="index.php?route=about">Hakkımızda</a></li>
                         <li><a href="index.php?route=contact">İletişim</a></li>
-                        <li><a href="index.php?route=cart">Sepet</a></li>
+                        <li><a href="index.php?route=cart">Sepet<?= $cartCount > 0 ? " ($cartCount)" : "" ?></a></li>
                         <li><a id="wishlist-nav-link" href="index.php?route=wishlist">Favorilerim (<?= (int) $wishlistCount ?>)</a></li>
                         <?php if ($loggedUser !== null): ?>
                            <li><a href="index.php?route=account/orders">Siparişlerim</a></li>
@@ -192,5 +200,3 @@ $jsonLd = isset($jsonLd) ? trim((string) $jsonLd) : '';
       </div>
    </section>
 <?php endif; ?>
-
-

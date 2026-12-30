@@ -1,101 +1,83 @@
 (function () {
    const input = document.getElementById('global-search-input');
-   const button = document.getElementById('global-search-btn');
    const resultsBox = document.getElementById('global-search-results');
-   if (!input || !button || !resultsBox) {
-      return;
+   if (!input || !resultsBox) return;
+
+   input.setAttribute('aria-controls', resultsBox.id);
+   input.setAttribute('aria-expanded', 'false');
+   let debounceTimer;
+   let controller;
+
+   function closeSuggestions() {
+      clearTimeout(debounceTimer);
+      if (controller) controller.abort();
+      resultsBox.classList.remove('is-open');
+      resultsBox.replaceChildren();
+      input.setAttribute('aria-expanded', 'false');
    }
 
-   let debounceTimer = null;
-   let controller = null;
-
-   const hideResults = () => {
-      resultsBox.classList.remove('is-open');
-      resultsBox.innerHTML = '';
-   };
-
-   const renderItems = (items) => {
-      if (!Array.isArray(items) || items.length === 0) {
-         hideResults();
-         return;
-      }
-
-      resultsBox.innerHTML = '';
-      items.forEach((item) => {
-         const link = document.createElement('a');
-         link.className = 'global-search-item';
-         link.href = String(item.url || '#');
-
-         const title = document.createElement('span');
-         title.textContent = String(item.title || '');
-
-         const type = document.createElement('span');
-         type.className = 'global-search-type';
-         const typeText = String(item.type || '');
-         const metaText = String(item.meta || '');
-         type.textContent = metaText ? `${typeText} - ${metaText}` : typeText;
-
-         link.appendChild(title);
-         link.appendChild(type);
-         resultsBox.appendChild(link);
-      });
-
-      resultsBox.classList.add('is-open');
-   };
-
-   const fetchSuggestions = async (query) => {
-      if (controller) {
-         controller.abort();
-      }
+   async function suggest(query) {
       controller = new AbortController();
+      const signal = controller.signal;
+      try {
+         const response = await fetch('index.php?route=search/suggest&q=' + encodeURIComponent(query), { signal });
+         if (!response.ok) return;
+         const { items } = await response.json();
+         if (signal.aborted || input.value.trim() !== query || !Array.isArray(items) || !items.length) return;
 
-      const response = await fetch(`index.php?route=search/suggest&q=${encodeURIComponent(query)}`, {
-         signal: controller.signal
-      });
-      if (!response.ok) {
-         hideResults();
-         return;
+         const links = items.map((item) => {
+            const link = document.createElement('a');
+            link.className = 'global-search-item';
+            link.href = item.url;
+            const title = document.createElement('span');
+            title.textContent = item.title;
+            const type = document.createElement('span');
+            type.className = 'global-search-type';
+            type.textContent = [item.type, item.meta].filter(Boolean).join(' · ');
+            link.append(title, type);
+            return link;
+         });
+         resultsBox.replaceChildren(...links);
+         resultsBox.classList.add('is-open');
+         resultsBox.scrollTop = 0;
+         input.setAttribute('aria-expanded', 'true');
+      } catch {
+         // Search submission remains available when suggestions cannot load.
+         if (!signal.aborted) closeSuggestions();
       }
-      const payload = await response.json();
-      renderItems(payload.items || []);
-   };
+   }
 
    input.addEventListener('input', () => {
+      closeSuggestions();
       const query = input.value.trim();
-      if (debounceTimer) {
-         clearTimeout(debounceTimer);
-      }
-
-      if (query.length < 2) {
-         hideResults();
-         return;
-      }
-
-      debounceTimer = setTimeout(() => {
-         fetchSuggestions(query).catch(() => hideResults());
-      }, 220);
+      if (query.length >= 2) debounceTimer = setTimeout(() => suggest(query), 220);
    });
 
    input.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') {
+      if (event.isComposing) return;
+      if (event.key === 'Escape') closeSuggestions();
+      if (event.key === 'ArrowDown' && resultsBox.firstElementChild) {
          event.preventDefault();
-         const query = input.value.trim();
-         if (query.length >= 1) {
-            window.location.href = `index.php?route=products&q=${encodeURIComponent(query)}`;
-         }
+         resultsBox.firstElementChild.focus();
       }
    });
+   if (input.form) input.form.addEventListener('submit', closeSuggestions);
 
-   button.addEventListener('click', () => {
-      const query = input.value.trim();
-      if (query.length >= 1) {
-         window.location.href = `index.php?route=products&q=${encodeURIComponent(query)}`;
+   resultsBox.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+         closeSuggestions();
+         input.focus();
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+         event.preventDefault();
+         const next = event.key === 'ArrowUp'
+            ? (event.target.previousElementSibling || input)
+            : (event.target.nextElementSibling || event.target);
+         next.focus();
       }
    });
-
-   document.addEventListener('click', (event) => {
-      if (!resultsBox.contains(event.target) && event.target !== input) {
-         hideResults();
-      }
-   });
+   for (const eventName of ['click', 'focusin']) {
+      document.addEventListener(eventName, (event) => {
+         if (event.target !== input && !resultsBox.contains(event.target)) closeSuggestions();
+      });
+   }
 })();
